@@ -22,22 +22,22 @@ export const ANTE_COST = 1.25;
 export const SYMBOLS = ["W", "S", "C1", "C2", "C3", "M", "K", "H1", "H2", "H3", "H4", "H5", "L1", "L2", "L3", "L4"];
 
 export const SYMBOL_META = {
-  W: { name: "The Goat", kind: "wild" },
-  S: { name: "Alpine Clover", kind: "scatter" },
-  C1: { name: "Copper Coin", kind: "coin" },
+  W: { name: "Goat Medallion", kind: "wild" },
+  S: { name: "Horseshoe Clover", kind: "scatter" },
+  C1: { name: "Bronze Coin", kind: "coin" },
   C2: { name: "Silver Coin", kind: "coin" },
   C3: { name: "Gold Coin", kind: "coin" },
-  M: { name: "Heist Bell", kind: "multiplier" },
+  M: { name: "Cowbell", kind: "multiplier" },
   K: { name: "Loot Sack", kind: "collector" },
-  H1: { name: "Pocket Watch", kind: "high" },
-  H2: { name: "Brass Key", kind: "high" },
-  H3: { name: "Wax Seal", kind: "high" },
-  H4: { name: "Violin", kind: "high" },
-  H5: { name: "Chalice", kind: "high" },
-  L1: { name: "Ace of Peaks", kind: "low" },
-  L2: { name: "King of Peaks", kind: "low" },
-  L3: { name: "Queen of Peaks", kind: "low" },
-  L4: { name: "Jack of Peaks", kind: "low" },
+  H1: { name: "Gold Bars", kind: "high" },
+  H2: { name: "Pocket Watch", kind: "high" },
+  H3: { name: "Coin Pouch", kind: "high" },
+  H4: { name: "Signet Ring", kind: "high" },
+  H5: { name: "Cheese Wedge", kind: "high" },
+  L1: { name: "Ruby Heart", kind: "low" },
+  L2: { name: "Sapphire Spade", kind: "low" },
+  L3: { name: "Emerald Club", kind: "low" },
+  L4: { name: "Topaz Diamond", kind: "low" },
 };
 
 /** Cluster pays in hundredths, indexed by symbol, then by size bucket 5 / 8 / 12. */

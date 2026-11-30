@@ -1,0 +1,19 @@
+{
+  "file": "frame/frame_5x3.png",
+  "size": [
+    1367,
+    977
+  ],
+  "window": {
+    "x": 145,
+    "y": 210,
+    "w": 1080,
+    "h": 648
+  },
+  "grid": {
+    "cols": 5,
+    "rows": 3,
+    "cell": 216
+  },
+  "note": "window = transparent reel opening in frame pixel space; place reels so cell (c,r) top-left = (x + c*cell, y + r*cell)"
+}
