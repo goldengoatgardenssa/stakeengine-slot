@@ -10,42 +10,41 @@
   <body>
     <div id="app">
       <header class="topbar">
-        <div class="brand">
-          <span class="mark" aria-hidden="true">LG</span>
-          <div>
-            <h1>LE GOATY</h1>
-            <p>Alpine heist</p>
-          </div>
-        </div>
+        <img class="logo" alt="LE GOATY" src="assets/art-v5/logo/logo_le_goaty_400.webp" />
         <div class="actions">
-          <button id="turbo" class="text-btn" type="button" aria-pressed="false">Fast</button>
-          <button id="sound" class="icon-btn" type="button" aria-pressed="true" aria-label="Sound on">♪</button>
-          <button id="info" class="icon-btn" type="button" aria-label="Game info">i</button>
+          <button id="turbo" class="img-btn" type="button" aria-pressed="false" aria-label="Fast play">
+            <img class="off" alt="" src="assets/art-v5/ui/buttons/turbo_off_idle.webp" />
+            <img class="on" alt="" src="assets/art-v5/ui/buttons/turbo_on_idle.webp" />
+          </button>
+          <button id="sound" class="img-btn" type="button" aria-pressed="true" aria-label="Sound">
+            <img class="on" alt="" src="assets/art-v5/ui/buttons/sound_on_idle.webp" />
+            <img class="off" alt="" src="assets/art-v5/ui/buttons/sound_off_idle.webp" />
+          </button>
+          <button id="info" class="img-btn" type="button" aria-label="Game info">
+            <img class="idle" alt="" src="assets/art-v5/ui/buttons/info_idle.webp" />
+            <img class="hover" alt="" src="assets/art-v5/ui/buttons/info_hover.webp" />
+            <img class="pressed" alt="" src="assets/art-v5/ui/buttons/info_pressed.webp" />
+          </button>
         </div>
       </header>
-      <main class="stage" id="stage">
+      <main class="stage" id="stage" data-scene="base">
         <div class="sky" aria-hidden="true">
-          <img class="layer l1" alt="" src="assets/art/background/bg_1_sky.webp" />
-          <img class="layer l2" alt="" src="assets/art/background/bg_2_peaks.webp" />
-          <img class="layer l3" alt="" src="assets/art/background/bg_3_village.webp" />
-          <svg class="peaks" viewBox="0 0 1200 500" preserveAspectRatio="none">
-            <circle cx="980" cy="80" r="36" fill="#f4e7cf" />
-            <polygon points="0,500 160,180 340,500" fill="#1b3e49" />
-            <polygon points="220,500 520,70 820,500" fill="#24515c" />
-            <polygon points="640,500 960,110 1200,500" fill="#17343d" />
-            <rect x="0" y="360" width="1200" height="140" fill="#1c4034" />
-            <polygon points="180,360 210,300 250,360" fill="#3a2414" />
-            <polygon points="420,360 470,280 530,360" fill="#4a2e18" />
-            <polygon points="860,360 910,290 970,360" fill="#3a2414" />
-          </svg>
-          <div class="clouds"></div>
+          <img class="layer parallax l1" alt="" src="assets/art-v5/background/landscape/layer_sky.webp" />
+          <img class="layer parallax l2" alt="" src="assets/art-v5/background/landscape/layer_mountains.webp" />
+          <img class="layer parallax l3" alt="" src="assets/art-v5/background/landscape/layer_town_far.webp" />
+          <img class="layer parallax l4" alt="" src="assets/art-v5/background/landscape/layer_town_near.webp" />
+          <img class="layer parallax l5" alt="" src="assets/art-v5/background/landscape/layer_foreground.webp" />
+          <img class="layer painted" alt="" src="assets/art-v5/background/portrait/bg_base_painted.webp" />
+          <img class="layer scene vault" alt="" src="assets/art-v5/background/landscape/bg_bonus_vault.webp" />
+          <img class="layer scene super" alt="" src="assets/art-v5/background/landscape/bg_super_bonus.webp" />
           <div class="lights"></div>
-          <div class="smoke"></div>
         </div>
-        <aside id="mascot" class="mascot idle"></aside>
+        <aside id="mascot" class="mascot idle">
+          <img id="mascot-img" alt="" src="assets/art-v5/character/goaty_idle.webp" />
+        </aside>
         <div class="frame-wrap">
+          <img class="frame" alt="" src="assets/art-v5/frame/frame_6x5.webp" />
           <div class="reels" id="reels"></div>
-          <img class="frame" alt="" src="assets/art/frame/frame_6x5.webp" />
         </div>
         <div class="hud" id="hud"></div>
         <canvas class="fx" id="fx"></canvas>
@@ -65,20 +64,43 @@
           <strong id="win">—</strong>
         </div>
         <div class="stepper" id="stepper">
-          <button id="bet-dec" class="step" type="button" aria-label="Decrease">−</button>
+          <button id="bet-dec" class="img-btn" type="button" aria-label="Decrease">
+            <img class="idle" alt="" src="assets/art-v5/ui/buttons/bet_minus_idle.webp" />
+            <img class="hover" alt="" src="assets/art-v5/ui/buttons/bet_minus_hover.webp" />
+            <img class="pressed" alt="" src="assets/art-v5/ui/buttons/bet_minus_pressed.webp" />
+          </button>
           <div class="meter">
             <small id="bet-label">Bet</small>
             <strong id="bet">—</strong>
           </div>
-          <button id="bet-inc" class="step" type="button" aria-label="Increase">+</button>
+          <button id="bet-inc" class="img-btn" type="button" aria-label="Increase">
+            <img class="idle" alt="" src="assets/art-v5/ui/buttons/bet_plus_idle.webp" />
+            <img class="hover" alt="" src="assets/art-v5/ui/buttons/bet_plus_hover.webp" />
+            <img class="pressed" alt="" src="assets/art-v5/ui/buttons/bet_plus_pressed.webp" />
+          </button>
         </div>
         <div class="actions" id="mode-actions">
           <button id="ante" class="text-btn" type="button" aria-pressed="false">Ante</button>
-          <button id="auto" class="text-btn" type="button">Auto</button>
-          <button id="heist" class="text-btn" type="button">Heist</button>
-          <button id="history" class="text-btn" type="button">History</button>
+          <button id="auto" class="img-btn" type="button" aria-pressed="false" aria-label="Automatic play">
+            <img class="off" alt="" src="assets/art-v5/ui/buttons/autoplay_off_idle.webp" />
+            <img class="on" alt="" src="assets/art-v5/ui/buttons/autoplay_on_idle.webp" />
+          </button>
+          <button id="heist" class="img-btn buy" type="button" aria-label="Heist">
+            <img class="idle" alt="" src="assets/art-v5/ui/buttons/buy_bonus_idle.webp" />
+            <img class="hover" alt="" src="assets/art-v5/ui/buttons/buy_bonus_hover.webp" />
+            <img class="pressed" alt="" src="assets/art-v5/ui/buttons/buy_bonus_pressed.webp" />
+            <span class="social-label">Heist</span>
+          </button>
+          <button id="history" class="img-btn" type="button" aria-label="History">
+            <img class="idle" alt="" src="assets/art-v5/ui/buttons/menu_idle.webp" />
+            <img class="hover" alt="" src="assets/art-v5/ui/buttons/menu_hover.webp" />
+            <img class="pressed" alt="" src="assets/art-v5/ui/buttons/menu_pressed.webp" />
+          </button>
         </div>
-        <button id="spin" class="spin" type="button">Spin</button>
+        <button id="spin" class="img-btn spin" type="button" aria-label="Spin">
+          <img class="go" alt="" src="assets/art-v5/ui/buttons/spin_idle.webp" />
+          <img class="stop" alt="" src="assets/art-v5/ui/buttons/spin_stop_idle.webp" />
+        </button>
       </footer>
     </div>
     <div id="modal" class="modal hidden" role="dialog" aria-modal="true"></div>

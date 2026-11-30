@@ -1,0 +1,1844 @@
+{
+  "name": "LE GOATY - art set v5",
+  "style": "bold comic-book cartoon; chunky uniform ink lines; flat cel shading (one shadow tone) + crisp highlights; palette midnight navy / teal / gold / cherry / cream / mint",
+  "palette": {
+    "ink": "#100E1C",
+    "navy": "#121E42",
+    "teal": "#188A8C",
+    "gold": "#F6B82E",
+    "cherry": "#CE222E",
+    "cream": "#FCF2DA",
+    "mint": "#68D696"
+  },
+  "fonts": {
+    "display": "Luckiest Guy (OFL) - all lettering rendered in PIL"
+  },
+  "frames": {
+    "5x3": {
+      "file": "frame/frame_5x3.png",
+      "size": [
+        1367,
+        977
+      ],
+      "window": {
+        "x": 145,
+        "y": 210,
+        "w": 1080,
+        "h": 648
+      },
+      "grid": {
+        "cols": 5,
+        "rows": 3,
+        "cell": 216
+      },
+      "note": "window = transparent reel opening in frame pixel space; place reels so cell (c,r) top-left = (x + c*cell, y + r*cell)"
+    },
+    "6x5": {
+      "file": "frame/frame_6x5.png",
+      "size": [
+        1343,
+        1209
+      ],
+      "window": {
+        "x": 145,
+        "y": 210,
+        "w": 1056,
+        "h": 880
+      },
+      "grid": {
+        "cols": 6,
+        "rows": 5,
+        "cell": 176
+      },
+      "note": "window = transparent reel opening in frame pixel space; place reels so cell (c,r) top-left = (x + c*cell, y + r*cell)"
+    }
+  },
+  "symbol_map": "symbol-map.json",
+  "parallax_order_back_to_front": [
+    "layer_sky",
+    "layer_mountains",
+    "layer_town_far",
+    "layer_town_near",
+    "layer_foreground"
+  ],
+  "parallax_speed_hint": {
+    "layer_sky": 0.05,
+    "layer_mountains": 0.15,
+    "layer_town_far": 0.3,
+    "layer_town_near": 0.6,
+    "layer_foreground": 1.0
+  },
+  "mocks": [
+    "mock-composite.png",
+    "mock-bonus.png",
+    "mock-bigwin.png"
+  ],
+  "contact_sheet": "contact-sheet.png",
+  "count": 196,
+  "files": [
+    {
+      "path": "background/landscape/bg_base_flat.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "background/landscape/bg_base_painted.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "background/landscape/bg_bonus_vault.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "background/landscape/bg_super_bonus.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "background/landscape/layer_foreground.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "background/landscape/layer_mountains.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "background/landscape/layer_sky.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "background/landscape/layer_town_far.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "background/landscape/layer_town_near.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "background/portrait/bg_base_flat.png",
+      "size": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "background/portrait/bg_base_painted.png",
+      "size": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "background/portrait/bg_bonus_vault.png",
+      "size": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "background/portrait/bg_super_bonus.png",
+      "size": [
+        1080,
+        1920
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "background/portrait/layer_foreground.png",
+      "size": [
+        1080,
+        1920
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "background/portrait/layer_mountains.png",
+      "size": [
+        1080,
+        1920
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "background/portrait/layer_sky.png",
+      "size": [
+        1080,
+        1920
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "background/portrait/layer_town_far.png",
+      "size": [
+        1080,
+        1920
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "background/portrait/layer_town_near.png",
+      "size": [
+        1080,
+        1920
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "character/goaty_character_sheet.png",
+      "size": [
+        3200,
+        1980
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "character/goaty_hero.png",
+      "size": [
+        1115,
+        1488
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "character/goaty_idle.png",
+      "size": [
+        913,
+        1488
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "character/goaty_jump.png",
+      "size": [
+        1191,
+        1488
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "character/goaty_model_front.png",
+      "size": [
+        931,
+        1488
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "character/goaty_shock.png",
+      "size": [
+        899,
+        1488
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "character/goaty_sneak.png",
+      "size": [
+        1055,
+        1488
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "character/goaty_toss.png",
+      "size": [
+        1298,
+        1488
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "character/goaty_wink.png",
+      "size": [
+        1208,
+        1488
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "contact-sheet.png",
+      "size": [
+        3000,
+        3728
+      ],
+      "mode": "RGB",
+      "webp": false
+    },
+    {
+      "path": "frame/frame_5x3.png",
+      "size": [
+        1367,
+        977
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "frame/frame_6x5.png",
+      "size": [
+        1343,
+        1209
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "launch/banner_3x1_1920x640.png",
+      "size": [
+        1920,
+        640
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "launch/cover_16x9_1920x1080.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "launch/tile_3x4_1200x1600.png",
+      "size": [
+        1200,
+        1600
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "launch/tile_3x4_600x800.png",
+      "size": [
+        600,
+        800
+      ],
+      "mode": "RGB",
+      "webp": true
+    },
+    {
+      "path": "logo/logo_le_goaty.png",
+      "size": [
+        1346,
+        681
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "logo/logo_le_goaty_400.png",
+      "size": [
+        400,
+        202
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "logo/logo_le_goaty_800.png",
+      "size": [
+        800,
+        405
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "logo/logo_le_goaty_glow.png",
+      "size": [
+        1346,
+        681
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "logo/logo_le_goaty_with_glow.png",
+      "size": [
+        1346,
+        681
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "mock-bigwin.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "webp": false
+    },
+    {
+      "path": "mock-bonus.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "webp": false
+    },
+    {
+      "path": "mock-composite.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB",
+      "webp": false
+    },
+    {
+      "path": "symbols/C1.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/C2.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/C3.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/H1.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/H2.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/H3.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/H4.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/H5.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/K.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/L1.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/L2.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/L3.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/L4.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/M.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/S.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/W.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/golden_square_L1.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/golden_square_L2.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/golden_square_L3.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "symbols/layers/C1_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/C1_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/C2_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/C2_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/C3_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/C3_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/H1_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/H1_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/H2_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/H2_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/H3_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/H3_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/H4_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/H4_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/H5_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/H5_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/K_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/K_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/L1_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/L1_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/L2_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/L2_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/L3_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/L3_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/L4_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/L4_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/M_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/M_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/S_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/S_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/W_glow.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "symbols/layers/W_highlight.png",
+      "size": [
+        512,
+        512
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/bonus_buy/card_epic.png",
+      "size": [
+        780,
+        1078
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/bonus_buy/card_normal.png",
+      "size": [
+        780,
+        1078
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/bonus_buy/card_super.png",
+      "size": [
+        780,
+        1078
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/buttons/autoplay_off_disabled.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/autoplay_off_hover.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/autoplay_off_idle.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/autoplay_off_pressed.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/autoplay_on_disabled.png",
+      "size": [
+        235,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/autoplay_on_hover.png",
+      "size": [
+        235,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/autoplay_on_idle.png",
+      "size": [
+        235,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/autoplay_on_pressed.png",
+      "size": [
+        235,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/bet_minus_disabled.png",
+      "size": [
+        190,
+        188
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/bet_minus_hover.png",
+      "size": [
+        190,
+        188
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/bet_minus_idle.png",
+      "size": [
+        190,
+        188
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/bet_minus_pressed.png",
+      "size": [
+        190,
+        188
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/bet_plus_disabled.png",
+      "size": [
+        190,
+        188
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/bet_plus_hover.png",
+      "size": [
+        190,
+        188
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/bet_plus_idle.png",
+      "size": [
+        190,
+        188
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/bet_plus_pressed.png",
+      "size": [
+        190,
+        188
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/buy_bonus_disabled.png",
+      "size": [
+        480,
+        254
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/buy_bonus_hover.png",
+      "size": [
+        480,
+        254
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/buy_bonus_idle.png",
+      "size": [
+        480,
+        254
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/buy_bonus_pressed.png",
+      "size": [
+        480,
+        254
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/close_disabled.png",
+      "size": [
+        190,
+        190
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/close_hover.png",
+      "size": [
+        190,
+        190
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/close_idle.png",
+      "size": [
+        190,
+        190
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/close_pressed.png",
+      "size": [
+        190,
+        190
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/info_disabled.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/info_hover.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/info_idle.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/info_pressed.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/menu_disabled.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/menu_hover.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/menu_idle.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/menu_pressed.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/settings_disabled.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/settings_hover.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/settings_idle.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/settings_pressed.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/sound_off_disabled.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/sound_off_hover.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/sound_off_idle.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/sound_off_pressed.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/sound_on_disabled.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/sound_on_hover.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/sound_on_idle.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/sound_on_pressed.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/spin_disabled.png",
+      "size": [
+        359,
+        360
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/spin_hover.png",
+      "size": [
+        359,
+        360
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/spin_idle.png",
+      "size": [
+        359,
+        360
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/spin_pressed.png",
+      "size": [
+        359,
+        360
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/spin_stop_disabled.png",
+      "size": [
+        359,
+        360
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/spin_stop_hover.png",
+      "size": [
+        359,
+        360
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/spin_stop_idle.png",
+      "size": [
+        359,
+        360
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/spin_stop_pressed.png",
+      "size": [
+        359,
+        360
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/turbo_off_disabled.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/turbo_off_hover.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/turbo_off_idle.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/turbo_off_pressed.png",
+      "size": [
+        237,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/turbo_on_disabled.png",
+      "size": [
+        235,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/turbo_on_hover.png",
+      "size": [
+        235,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/turbo_on_idle.png",
+      "size": [
+        235,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/buttons/turbo_on_pressed.png",
+      "size": [
+        235,
+        240
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/panels/bonus_pause.png",
+      "size": [
+        1567,
+        867
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/panels/collect_total.png",
+      "size": [
+        780,
+        1078
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/panels/fs_intro.png",
+      "size": [
+        1593,
+        937
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/panels/fs_outro.png",
+      "size": [
+        1616,
+        937
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/panels/pill_blank.png",
+      "size": [
+        420,
+        194
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/panels/value_plate.png",
+      "size": [
+        560,
+        120
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/particles/clover.png",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/coin_back.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/coin_edge.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/coin_face.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/coin_three_quarter.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/coin_tilt.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/confetti_1.png",
+      "size": [
+        56,
+        44
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/confetti_2.png",
+      "size": [
+        56,
+        53
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/confetti_3.png",
+      "size": [
+        40,
+        56
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/confetti_4.png",
+      "size": [
+        56,
+        48
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/confetti_5.png",
+      "size": [
+        56,
+        50
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/confetti_6.png",
+      "size": [
+        37,
+        56
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/ribbon.png",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/smoke_1.png",
+      "size": [
+        160,
+        115
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/smoke_2.png",
+      "size": [
+        160,
+        142
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/smoke_3.png",
+      "size": [
+        160,
+        139
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/spark.png",
+      "size": [
+        128,
+        128
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/sparkle_white.png",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/particles/star.png",
+      "size": [
+        96,
+        96
+      ],
+      "mode": "RGBA",
+      "webp": false
+    },
+    {
+      "path": "ui/win/banner_big.png",
+      "size": [
+        1100,
+        343
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/banner_big_with_burst.png",
+      "size": [
+        1467,
+        1467
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/banner_epic.png",
+      "size": [
+        1100,
+        343
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/banner_epic_with_burst.png",
+      "size": [
+        1467,
+        1467
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/banner_legendary.png",
+      "size": [
+        1430,
+        340
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/banner_legendary_with_burst.png",
+      "size": [
+        1467,
+        1467
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/banner_mega.png",
+      "size": [
+        1100,
+        343
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/banner_mega_with_burst.png",
+      "size": [
+        1467,
+        1467
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/banner_nice.png",
+      "size": [
+        1100,
+        343
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/banner_nice_with_burst.png",
+      "size": [
+        1467,
+        1467
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/sunburst_big.png",
+      "size": [
+        1500,
+        1500
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/sunburst_epic.png",
+      "size": [
+        1500,
+        1500
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/sunburst_legendary.png",
+      "size": [
+        1500,
+        1500
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/sunburst_mega.png",
+      "size": [
+        1500,
+        1500
+      ],
+      "mode": "RGBA",
+      "webp": true
+    },
+    {
+      "path": "ui/win/sunburst_nice.png",
+      "size": [
+        1500,
+        1500
+      ],
+      "mode": "RGBA",
+      "webp": true
+    }
+  ]
+}

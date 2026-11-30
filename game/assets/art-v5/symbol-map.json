@@ -1,0 +1,280 @@
+{
+  "W": {
+    "name": "Le Goaty Wild",
+    "type": "wild",
+    "file": "symbols/W.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/W.png",
+      "glow": "symbols/layers/W_glow.png",
+      "highlight": "symbols/layers/W_highlight.png"
+    }
+  },
+  "S": {
+    "name": "Lucky Horseshoe Scatter",
+    "type": "scatter",
+    "file": "symbols/S.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/S.png",
+      "glow": "symbols/layers/S_glow.png",
+      "highlight": "symbols/layers/S_highlight.png"
+    }
+  },
+  "H1": {
+    "name": "Gold Bar Stack",
+    "type": "high",
+    "file": "symbols/H1.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/H1.png",
+      "glow": "symbols/layers/H1_glow.png",
+      "highlight": "symbols/layers/H1_highlight.png"
+    }
+  },
+  "H2": {
+    "name": "Pocket Watch",
+    "type": "high",
+    "file": "symbols/H2.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/H2.png",
+      "glow": "symbols/layers/H2_glow.png",
+      "highlight": "symbols/layers/H2_highlight.png"
+    }
+  },
+  "H3": {
+    "name": "Money Bag",
+    "type": "high",
+    "file": "symbols/H3.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/H3.png",
+      "glow": "symbols/layers/H3_glow.png",
+      "highlight": "symbols/layers/H3_highlight.png"
+    }
+  },
+  "H4": {
+    "name": "Diamond Ring",
+    "type": "high",
+    "file": "symbols/H4.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/H4.png",
+      "glow": "symbols/layers/H4_glow.png",
+      "highlight": "symbols/layers/H4_highlight.png"
+    }
+  },
+  "H5": {
+    "name": "Cheese & Cash",
+    "type": "high",
+    "file": "symbols/H5.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/H5.png",
+      "glow": "symbols/layers/H5_glow.png",
+      "highlight": "symbols/layers/H5_highlight.png"
+    }
+  },
+  "L1": {
+    "name": "Ruby Heart",
+    "type": "low",
+    "file": "symbols/L1.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/L1.png",
+      "glow": "symbols/layers/L1_glow.png",
+      "highlight": "symbols/layers/L1_highlight.png"
+    }
+  },
+  "L2": {
+    "name": "Sapphire Spade",
+    "type": "low",
+    "file": "symbols/L2.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/L2.png",
+      "glow": "symbols/layers/L2_glow.png",
+      "highlight": "symbols/layers/L2_highlight.png"
+    }
+  },
+  "L3": {
+    "name": "Emerald Club",
+    "type": "low",
+    "file": "symbols/L3.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/L3.png",
+      "glow": "symbols/layers/L3_glow.png",
+      "highlight": "symbols/layers/L3_highlight.png"
+    }
+  },
+  "L4": {
+    "name": "Topaz Diamond",
+    "type": "low",
+    "file": "symbols/L4.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/L4.png",
+      "glow": "symbols/layers/L4_glow.png",
+      "highlight": "symbols/layers/L4_highlight.png"
+    }
+  },
+  "C1": {
+    "name": "Bronze Coin",
+    "type": "coin",
+    "file": "symbols/C1.png",
+    "value_plate": {
+      "x": 125,
+      "y": 289,
+      "w": 259,
+      "h": 75,
+      "note": "blank navy plate; draw coin value text centred here (512px symbol space)"
+    },
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/C1.png",
+      "glow": "symbols/layers/C1_glow.png",
+      "highlight": "symbols/layers/C1_highlight.png"
+    }
+  },
+  "C2": {
+    "name": "Silver Coin",
+    "type": "coin",
+    "file": "symbols/C2.png",
+    "value_plate": {
+      "x": 125,
+      "y": 289,
+      "w": 259,
+      "h": 75,
+      "note": "blank navy plate; draw coin value text centred here (512px symbol space)"
+    },
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/C2.png",
+      "glow": "symbols/layers/C2_glow.png",
+      "highlight": "symbols/layers/C2_highlight.png"
+    }
+  },
+  "C3": {
+    "name": "Gold Coin",
+    "type": "coin",
+    "file": "symbols/C3.png",
+    "value_plate": {
+      "x": 125,
+      "y": 289,
+      "w": 259,
+      "h": 75,
+      "note": "blank navy plate; draw coin value text centred here (512px symbol space)"
+    },
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/C3.png",
+      "glow": "symbols/layers/C3_glow.png",
+      "highlight": "symbols/layers/C3_highlight.png"
+    }
+  },
+  "M": {
+    "name": "Cowbell Multiplier",
+    "type": "multiplier",
+    "file": "symbols/M.png",
+    "value_circle": {
+      "cx": 266,
+      "cy": 276,
+      "rx": 104,
+      "ry": 113,
+      "note": "blank cream circle; draw multiplier text (x2, x10...) centred here"
+    },
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/M.png",
+      "glow": "symbols/layers/M_glow.png",
+      "highlight": "symbols/layers/M_highlight.png"
+    }
+  },
+  "K": {
+    "name": "Loot Sack Collector",
+    "type": "collector",
+    "file": "symbols/K.png",
+    "size": [
+      512,
+      512
+    ],
+    "layers": {
+      "base": "symbols/K.png",
+      "glow": "symbols/layers/K_glow.png",
+      "highlight": "symbols/layers/K_highlight.png"
+    }
+  },
+  "_overlays": {
+    "golden_square": {
+      "L1": "symbols/golden_square_L1.png",
+      "L2": "symbols/golden_square_L2.png",
+      "L3": "symbols/golden_square_L3.png"
+    },
+    "note": "sticky golden cell; draw UNDER the symbol, scaled ~1.06x cell. L1 = just landed, L2 = active, L3 = max/upgraded"
+  },
+  "_order": [
+    "W",
+    "S",
+    "C1",
+    "C2",
+    "C3",
+    "M",
+    "K",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "L1",
+    "L2",
+    "L3",
+    "L4"
+  ]
+}

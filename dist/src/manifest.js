@@ -1,69 +1,83 @@
-/**
- * Single art manifest for LE GOATY.
- * Drop art-v5 files at these paths and they replace the inked placeholders.
- * A boot probe sets useArt when symbols/W.webp is present.
- */
+/** LE GOATY art-v5. Coin and bell numbers are drawn in code. */
+const ROOT = "assets/art-v5";
+
+function states(name) {
+  return {
+    idle: `${ROOT}/ui/buttons/${name}_idle.webp`,
+    hover: `${ROOT}/ui/buttons/${name}_hover.webp`,
+    pressed: `${ROOT}/ui/buttons/${name}_pressed.webp`,
+    disabled: `${ROOT}/ui/buttons/${name}_disabled.webp`,
+  };
+}
+
 export const MANIFEST = {
   game: "le-goaty",
-  useArt: false,
+  useArt: true,
   frame: {
-    id: "frame_6x5",
-    image: "assets/art/frame/frame_6x5.webp",
-    window: "assets/art/frame/frame_6x5.json",
+    image: `${ROOT}/frame/frame_6x5.webp`,
+    window: { x: 145, y: 210, w: 1056, h: 880, frameW: 1343, frameH: 1209 },
   },
-  background: [
-    "assets/art/background/bg_1_sky.webp",
-    "assets/art/background/bg_2_peaks.webp",
-    "assets/art/background/bg_3_village.webp",
-    "assets/art/background/bg_4_lights.webp",
-  ],
   mascot: {
-    idle: "assets/art/mascot/goat_idle.webp",
-    anticipate: "assets/art/mascot/goat_anticipate.webp",
-    celebrate: "assets/art/mascot/goat_celebrate.webp",
-    shock: "assets/art/mascot/goat_shock.webp",
+    idle: `${ROOT}/character/goaty_idle.webp`,
+    anticipate: `${ROOT}/character/goaty_sneak.webp`,
+    celebrate: `${ROOT}/character/goaty_jump.webp`,
+    shock: `${ROOT}/character/goaty_shock.webp`,
+    toss: `${ROOT}/character/goaty_toss.webp`,
+    hero: `${ROOT}/character/goaty_hero.webp`,
+    wink: `${ROOT}/character/goaty_wink.webp`,
   },
-  symbols: {
-    W: "assets/art/symbols/W.webp",
-    S: "assets/art/symbols/S.webp",
-    C1: "assets/art/symbols/C1.webp",
-    C2: "assets/art/symbols/C2.webp",
-    C3: "assets/art/symbols/C3.webp",
-    M: "assets/art/symbols/M.webp",
-    K: "assets/art/symbols/K.webp",
-    H1: "assets/art/symbols/H1.webp",
-    H2: "assets/art/symbols/H2.webp",
-    H3: "assets/art/symbols/H3.webp",
-    H4: "assets/art/symbols/H4.webp",
-    H5: "assets/art/symbols/H5.webp",
-    L1: "assets/art/symbols/L1.webp",
-    L2: "assets/art/symbols/L2.webp",
-    L3: "assets/art/symbols/L3.webp",
-    L4: "assets/art/symbols/L4.webp",
+  symbols: Object.fromEntries(
+    ["W", "S", "C1", "C2", "C3", "M", "K", "H1", "H2", "H3", "H4", "H5", "L1", "L2", "L3", "L4"].map((id) => [
+      id,
+      {
+        base: `${ROOT}/symbols/${id}.webp`,
+        glow: `${ROOT}/symbols/layers/${id}_glow.webp`,
+        highlight: `${ROOT}/symbols/layers/${id}_highlight.webp`,
+      },
+    ]),
+  ),
+  golden: {
+    1: `${ROOT}/symbols/golden_square_L1.webp`,
+    2: `${ROOT}/symbols/golden_square_L2.webp`,
+    3: `${ROOT}/symbols/golden_square_L3.webp`,
   },
   ui: {
-    winNice: "assets/art/ui/win_nice.webp",
-    winBig: "assets/art/ui/win_big.webp",
-    winMega: "assets/art/ui/win_mega.webp",
-    winEpic: "assets/art/ui/win_epic.webp",
-    winLegendary: "assets/art/ui/win_legendary.webp",
-    fsIntro: "assets/art/ui/fs_intro.webp",
-    fsOutro: "assets/art/ui/fs_outro.webp",
-    buyCard: "assets/art/ui/heist_card.webp",
+    cards: {
+      bonus: `${ROOT}/ui/bonus_buy/card_normal.webp`,
+      super: `${ROOT}/ui/bonus_buy/card_super.webp`,
+      epic: `${ROOT}/ui/bonus_buy/card_epic.webp`,
+    },
+    banners: {
+      nice: `${ROOT}/ui/win/banner_nice.webp`,
+      big: `${ROOT}/ui/win/banner_big.webp`,
+      mega: `${ROOT}/ui/win/banner_mega.webp`,
+      epic: `${ROOT}/ui/win/banner_epic.webp`,
+      legendary: `${ROOT}/ui/win/banner_legendary.webp`,
+    },
+    sunbursts: {
+      nice: `${ROOT}/ui/win/sunburst_nice.webp`,
+      big: `${ROOT}/ui/win/sunburst_big.webp`,
+      mega: `${ROOT}/ui/win/sunburst_mega.webp`,
+      epic: `${ROOT}/ui/win/sunburst_epic.webp`,
+      legendary: `${ROOT}/ui/win/sunburst_legendary.webp`,
+    },
+    panels: {
+      intro: `${ROOT}/ui/panels/fs_intro.webp`,
+      outro: `${ROOT}/ui/panels/fs_outro.webp`,
+      pause: `${ROOT}/ui/panels/bonus_pause.webp`,
+      collect: `${ROOT}/ui/panels/collect_total.webp`,
+    },
+    close: states("close"),
   },
   particles: {
-    coin: "assets/art/particles/coin.webp",
-    spark: "assets/art/particles/spark.webp",
-    dust: "assets/art/particles/dust.webp",
+    coin: `${ROOT}/ui/particles/coin_face.webp`,
+    spark: `${ROOT}/ui/particles/spark.webp`,
+    smoke: `${ROOT}/ui/particles/smoke_2.webp`,
+    confetti: [1, 2, 3, 4, 5, 6].map((n) => `${ROOT}/ui/particles/confetti_${n}.webp`),
+    clover: `${ROOT}/ui/particles/clover.webp`,
   },
 };
 
 export async function detectArt() {
-  try {
-    const response = await fetch(MANIFEST.symbols.W, { method: "HEAD" });
-    MANIFEST.useArt = response.ok;
-  } catch {
-    MANIFEST.useArt = false;
-  }
-  return MANIFEST.useArt;
+  return true;
 }

@@ -3,8 +3,8 @@ import { formatMoney, fromApi, toApi } from "./format.js";
 import { createAudio } from "./audio.js";
 import { connect } from "./rgs.js";
 import { MATH } from "./math-config.js";
-import { detectArt } from "./manifest.js";
-import { mascotMarkup, symbolMarkup } from "./symbols.js";
+import { MANIFEST, detectArt } from "./manifest.js";
+import { goldenMarkup, symbolMarkup } from "./symbols.js";
 
 const params = new URLSearchParams(location.search);
 const audio = createAudio();
@@ -17,6 +17,8 @@ const bannerEl = document.querySelector("#banner");
 const fx = document.querySelector("#fx");
 const ctx = fx.getContext("2d");
 const mascot = document.querySelector("#mascot");
+const mascotImg = document.querySelector("#mascot-img");
+const sprites = {};
 
 const ui = {
   balance: document.querySelector("#balance"),
@@ -80,9 +82,10 @@ function renderMeters() {
   ui.balanceLabel.textContent = copy.strings.balance;
   ui.winLabel.textContent = copy.strings.win;
   ui.betLabel.textContent = copy.strings.bet;
-  ui.spin.textContent = autoLeft > 0 ? String(autoLeft) : copy.strings.spin;
-  ui.turbo.textContent = turbo ? copy.strings.stop : "Fast";
+  ui.spin.classList.toggle("stopping", spinning);
   ui.turbo.setAttribute("aria-pressed", String(turbo));
+  ui.auto?.setAttribute("aria-pressed", String(autoLeft > 0));
+  ui.sound?.setAttribute("aria-pressed", String(soundOn));
   ui.ante?.setAttribute("aria-pressed", String(anteOn));
 }
 
@@ -132,14 +135,20 @@ function paintGrid(board, dropping) {
       cell.dataset.row = String(row);
       const level = symbol.golden || 0;
       if (level) cell.classList.add(`gold-${Math.min(3, level)}`);
-      cell.innerHTML = symbolMarkup(symbol);
+      cell.innerHTML = symbolMarkup(symbol) + (level ? goldenMarkup(level) : "");
       reelsEl.append(cell);
     }
   }
 }
 
 function mood(name) {
+  const pose = MANIFEST.mascot[name] || MANIFEST.mascot.idle;
   mascot.className = `mascot ${name}`;
+  if (mascotImg && mascotImg.getAttribute("src") !== pose) mascotImg.src = pose;
+}
+
+function setScene(scene) {
+  stage.dataset.scene = scene;
 }
 
 function clearWins() {
@@ -154,34 +163,35 @@ function highlight(wins) {
   }
 }
 
-function burst(x, y, count, color) {
+function puff(kind, x, y, count) {
   if (reduce) return;
+  const art = kind === "confetti"
+    ? sprites.confetti[Math.floor(Math.random() * sprites.confetti.length)]
+    : sprites[kind];
   for (let i = 0; i < count; i += 1) {
     particles.push({
       x, y,
-      vx: (Math.random() - 0.5) * 5,
-      vy: -Math.random() * 4 - 1,
-      life: 36,
-      color,
-      r: 2 + Math.random() * 3,
+      vx: (Math.random() - 0.5) * (kind === "smoke" ? 1.2 : 6),
+      vy: kind === "smoke" ? -0.4 - Math.random() : -2 - Math.random() * 5,
+      life: kind === "smoke" ? 28 : 64,
+      img: art,
+      r: kind === "smoke" ? 18 : 10 + Math.random() * 8,
     });
   }
 }
 
+function burst(x, y, count) {
+  puff("spark", x, y, count);
+}
+
 function fountain() {
-  if (reduce) return;
   const width = fx.clientWidth || 600;
-  for (let i = 0; i < 48; i += 1) {
-    particles.push({
-      x: width * 0.5 + (Math.random() - 0.5) * 80,
-      y: fx.clientHeight * 0.55,
-      vx: (Math.random() - 0.5) * 6,
-      vy: -5 - Math.random() * 4,
-      life: 70,
-      color: Math.random() > 0.5 ? "#e2b15a" : "#c4622d",
-      r: 3,
-    });
-  }
+  puff("coin", width * 0.5, (fx.clientHeight || 400) * 0.62, 28);
+}
+
+function confetti() {
+  const width = fx.clientWidth || 600;
+  puff("confetti", width * 0.5, 40, 24);
 }
 
 function frame() {
@@ -197,10 +207,13 @@ function frame() {
     bit.vy += 0.12;
     bit.life -= 1;
     ctx.globalAlpha = Math.max(0, bit.life / 70);
-    ctx.fillStyle = bit.color;
-    ctx.beginPath();
-    ctx.arc(bit.x, bit.y, bit.r, 0, Math.PI * 2);
-    ctx.fill();
+    if (bit.img?.complete) ctx.drawImage(bit.img, bit.x, bit.y, bit.r, bit.r);
+    else {
+      ctx.fillStyle = "#e2b15a";
+      ctx.beginPath();
+      ctx.arc(bit.x, bit.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
     if (bit.life <= 0) particles.splice(i, 1);
   }
   ctx.globalAlpha = 1;
@@ -252,13 +265,17 @@ const TIER_COPY = {
 async function ceremony(level) {
   const label = TIER_COPY[level]?.();
   if (!label) return;
-  if (level === "mega" || level === "epic" || level === "legendary") mood("shock");
-  else mood("celebrate");
+  if (level === "mega" || level === "epic" || level === "legendary") {
+    mood("shock");
+    confetti();
+  } else mood("celebrate");
   fountain();
   audio.win(level);
   stage.classList.add("shake");
+  const banner = MANIFEST.ui.banners[level];
+  const sun = MANIFEST.ui.sunbursts[level];
   veilEl.classList.remove("hidden");
-  veilEl.innerHTML = `<div class="ceremony"><div class="sun"></div><b>${label}</b><strong class="roll">${money(winShown)}</strong></div>`;
+  veilEl.innerHTML = `<div class="win-scene" data-tier="${level}"><img class="sun" alt="" src="${sun}" /><img class="banner" alt="${label}" src="${banner}" /><strong class="roll">${money(winShown)}</strong></div>`;
   await new Promise((resolve) => {
     const done = () => resolve();
     veilEl.addEventListener("pointerdown", done, { once: true });
@@ -279,8 +296,10 @@ async function playEvents(events) {
       case "tumbleBoard":
         clearWins();
         paintGrid(event.board, event.type === "tumbleBoard");
-        if (event.type === "tumbleBoard") audio.tumble();
-        else audio.land();
+        if (event.type === "tumbleBoard") {
+          audio.tumble();
+          puff("smoke", (fx.clientWidth || 400) * 0.55, (fx.clientHeight || 400) * 0.62, 8);
+        } else audio.land();
         if ((event.anticipation || []).some((value) => value > 0)) {
           mood("anticipate");
           columnsFrom(event.board).forEach((column, reel) => {
@@ -314,7 +333,10 @@ async function playEvents(events) {
           const node = cellEl(cell.reel, cell.row);
           if (!node) continue;
           node.classList.remove("gold-1", "gold-2", "gold-3");
-          node.classList.add(`gold-${Math.min(3, cell.level)}`);
+          const level = Math.min(3, cell.level);
+          node.classList.add(`gold-${level}`);
+          node.querySelector(".gold-overlay")?.remove();
+          node.insertAdjacentHTML("beforeend", goldenMarkup(level));
         }
         break;
       case "multiplierLand":
@@ -334,16 +356,19 @@ async function playEvents(events) {
         await countTo((event.amount / 100) * wagered);
         break;
       case "bonusReveal":
-        await waitGate(`<div class="ceremony"><b>${copy.strings.deeper}</b><button class="text-btn" type="button" data-go>${copy.strings.start}</button></div>`);
+        mood("wink");
+        setScene("super");
+        await waitGate(`<button class="panel pause" type="button" data-go><img alt="${copy.strings.deeper}" src="${MANIFEST.ui.panels.pause}" /></button>`);
         break;
       case "freeSpinTrigger":
         feature = true;
         lastFeature = true;
         stage.classList.add("feature");
+        setScene(event.bonusTier === "normal" || event.bonusTier === "hidden" ? "vault" : "super");
         audio.setTheme("bonus");
         audio.feature();
-        mood("celebrate");
-        await waitGate(`<div class="ceremony"><b>${copy.strings.featureIntro(String(event.bonusTier || "normal").toUpperCase(), event.totalFs).replace("\n", "<br>")}</b><button class="text-btn" type="button" data-go>${copy.strings.start}</button></div>`);
+        mood("hero");
+        await waitGate(`<button class="panel intro" type="button" data-go><img alt="" src="${MANIFEST.ui.panels.intro}" /><b class="fs-count">${event.totalFs}</b></button>`);
         break;
       case "freeSpinRetrigger":
         hudEl.insertAdjacentHTML("beforeend", `<span>+${event.added}</span>`);
@@ -355,8 +380,10 @@ async function playEvents(events) {
       case "freeSpinEnd":
         await countTo((event.amount / 100) * wagered);
         if (event.winLevel) await ceremony(event.winLevel);
-        await waitGate(`<div class="ceremony"><b>${copy.strings.featureOutro}<br>${money(winShown)}</b><button class="text-btn" type="button" data-go>${copy.strings.collect}</button></div>`);
+        mood("toss");
+        await waitGate(`<button class="panel collect" type="button" data-go><img alt="${copy.strings.collect}" src="${MANIFEST.ui.panels.collect}" /><b class="panel-amount">${money(winShown)}</b></button>`);
         stage.classList.remove("feature");
+        setScene("base");
         audio.setTheme("base");
         mood("idle");
         break;
@@ -477,12 +504,12 @@ function showError(message) {
 }
 
 function heistHtml() {
-  const card = (mode, title, blurb) => `<div class="card"><div>${title}</div><b>${MATH.modes[mode].cost}×</b><p>${blurb}</p>
-    <button class="text-btn" type="button" data-mode="${mode}">${copy.strings.confirm}</button></div>`;
+  const card = (mode, blurb) => `<button class="art-card" type="button" data-mode="${mode}">
+    <img alt="" src="${MANIFEST.ui.cards[mode]}" /><b>${MATH.modes[mode].cost}×</b><span>${blurb}</span></button>`;
   return `<div class="sheet"><h2>${copy.strings.featureTitle}</h2><div class="cards">
-    ${card("bonus", "Normal", "Eight free tumbles.")}
-    ${card("super", "Super", "Golden cells stay for the heist.")}
-    ${card("epic", "Epic", "Starts with golden cells already lit.")}
+    ${card("bonus", "Eight free tumbles.")}
+    ${card("super", "Golden cells stay for the heist.")}
+    ${card("epic", "Starts with golden cells already lit.")}
     </div><button class="text-btn" type="button" data-cancel>${copy.strings.cancel}</button></div>`;
 }
 
@@ -621,6 +648,7 @@ function bind() {
 function applyJurisdiction() {
   const rules = session.jurisdiction || {};
   social = social || rules.socialCasino;
+  document.body.classList.toggle("social", social);
   copy = createCopy(social);
   if (rules.disabledTurbo) ui.turbo.classList.add("hidden");
   if (rules.disabledAutoplay) ui.auto.classList.add("hidden");
@@ -632,7 +660,7 @@ function applyJurisdiction() {
     ui.replayControls.classList.remove("hidden");
   }
   if (session.mock && !session.replay) {
-    document.querySelector(".brand").insertAdjacentHTML("beforeend", `<span class="pill">${copy.strings.preview}</span>`);
+    document.querySelector(".topbar")?.insertAdjacentHTML("afterbegin", `<span class="pill">${copy.strings.preview}</span>`);
   }
 }
 
@@ -642,8 +670,25 @@ function hideBrokenArt() {
   });
 }
 
+function loadSprites() {
+  const add = (key, src) => {
+    const img = new Image();
+    img.src = src;
+    sprites[key] = img;
+  };
+  add("coin", MANIFEST.particles.coin);
+  add("spark", MANIFEST.particles.spark);
+  add("smoke", MANIFEST.particles.smoke);
+  add("clover", MANIFEST.particles.clover);
+  sprites.confetti = MANIFEST.particles.confetti.map((src) => {
+    const img = new Image();
+    img.src = src;
+    return img;
+  });
+}
+
 async function boot() {
-  mascot.innerHTML = mascotMarkup();
+  loadSprites();
   hideBrokenArt();
   await detectArt();
   try {

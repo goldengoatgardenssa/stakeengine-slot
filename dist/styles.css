@@ -180,6 +180,13 @@ button { font: inherit; cursor: pointer; }
   box-shadow: inset 0 0 0 3px #c9a36a;
 }
 .card b { font-size: 26px; }
+.art-card { position: relative; border: 0; background: none; padding: 0; }
+.art-card img { width: 100%; height: auto; display: block; }
+.art-card b, .art-card span {
+  position: absolute; left: 8%; right: 8%; color: #fff6e6; text-shadow: 0 2px 0 #1a120e;
+}
+.art-card b { bottom: 22%; font-size: 28px; }
+.art-card span { bottom: 8%; font-size: 13px; }
 .gridbets { display: flex; flex-wrap: wrap; gap: 8px; }
 .hidden { display: none !important; }
 .replay-controls { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 6; }
@@ -213,3 +220,98 @@ button { font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.logo { height: 54px; width: auto; }
+.img-btn { background: none; border: 0; padding: 0; min-height: 0; position: relative; }
+.img-btn img { height: 52px; width: auto; display: none; }
+.img-btn img.idle, .img-btn img.off, .img-btn img.go { display: block; }
+.img-btn:hover img.idle { display: none; }
+.img-btn:hover img.hover { display: block; }
+.img-btn:active img.idle { display: none; }
+.img-btn:active img.pressed { display: block; }
+.img-btn[aria-pressed="true"] img.off, .img-btn[aria-pressed="true"] img.idle { display: none; }
+.img-btn[aria-pressed="true"] img.on { display: block; }
+.img-btn.spin img { height: 92px; }
+.img-btn.spin.stopping img.go { display: none; }
+.img-btn.spin.stopping img.stop { display: block; }
+.img-btn .social-label { display: none; }
+body.social #heist img { display: none !important; }
+body.social #heist .social-label {
+  display: inline-grid; place-items: center; min-width: 88px; min-height: 52px;
+  background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; font-weight: 800;
+}
+.sky { background: #12323c; }
+.painted, .scene { display: none; }
+.stage[data-scene="vault"] .parallax, .stage[data-scene="super"] .parallax { display: none; }
+.stage[data-scene="vault"] .scene.vault, .stage[data-scene="super"] .scene.super { display: block; }
+.lights {
+  position: absolute; left: 6%; right: 6%; top: 38%; height: 10px; z-index: 2; pointer-events: none;
+  background: radial-gradient(circle, #ffe7a3 0 3px, transparent 4px) 0 0 / 22px 10px repeat-x;
+  animation: flicker 1.4s steps(2) infinite;
+}
+.mascot { width: min(22%, 220px); left: 0; bottom: 0; z-index: 5; }
+.mascot img { width: 100%; height: auto; display: block; filter: drop-shadow(0 12px 0 rgba(0,0,0,0.25)); }
+.mascot.idle img { animation: bob 2.8s ease-in-out infinite; transform-origin: 50% 90%; }
+.mascot.anticipate img { animation: crouch 0.45s ease-in-out infinite; }
+.mascot.celebrate img { animation: hop 0.6s ease; }
+.mascot.shock img { animation: recoil 0.45s ease; }
+.frame-wrap {
+  width: min(72%, 760px); top: 50%; aspect-ratio: 1343 / 1209;
+}
+.frame { inset: 0; width: 100%; height: 100%; z-index: 2; object-fit: fill; }
+.reels {
+  inset: auto;
+  left: calc(145 / 1343 * 100%);
+  top: calc(210 / 1209 * 100%);
+  width: calc(1056 / 1343 * 100%);
+  height: calc(880 / 1209 * 100%);
+  gap: 0; padding: 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; z-index: 3;
+}
+.cell { background: transparent; border-radius: 4px; overflow: visible; }
+.cell { min-height: 0; height: 100%; }
+.sym { position: relative; width: 100%; height: 100%; }
+.sym .ly { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.sym .glow { mix-blend-mode: screen; opacity: 0.55; animation: pulse 1.6s ease-in-out infinite; }
+.sym .hi { opacity: 0; }
+.cell.win .hi, .cell.land .hi { animation: sweep 0.7s ease; }
+.cell.drop { animation: drop 0.32s ease; }
+.cell.drop::after {
+  content: ""; position: absolute; left: 10%; right: 10%; bottom: 0; height: 14px;
+  background: url("assets/art-v5/ui/particles/smoke_1.webp") center / contain no-repeat;
+  animation: rise 0.45s ease forwards; pointer-events: none;
+}
+.plate, .bell-num {
+  position: absolute; z-index: 2; display: grid; place-items: center;
+  color: #fff6e6; font-style: normal; font-weight: 800; line-height: 1;
+  text-shadow: 0 2px 0 #1a120e; pointer-events: none;
+}
+.plate { left: 24.4%; top: 56.4%; width: 50.6%; height: 14.6%; font-size: clamp(10px, 1.5vw, 16px); }
+.bell-num { left: 31.6%; top: 31.8%; width: 40.6%; height: 44%; font-size: clamp(14px, 2vw, 22px); }
+.gold-overlay { position: absolute; inset: -4%; width: 108%; height: 108%; z-index: 3; pointer-events: none; animation: shimmer 0.9s ease; }
+.win-scene, .panel { position: relative; border: 0; background: none; padding: 0; }
+.win-scene { width: min(92vw, 760px); }
+.win-scene .sun { position: absolute; left: 50%; top: 46%; width: 140%; transform: translate(-50%, -50%); animation: spin 10s linear infinite; }
+.win-scene .banner { position: relative; width: 100%; }
+.win-scene .roll { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); font-size: clamp(22px, 4vw, 40px); }
+.panel img { width: min(92vw, 820px); height: auto; display: block; }
+.panel .panel-amount, .panel .fs-count {
+  position: absolute; left: 50%; color: #fff6e6; font-size: clamp(22px, 4vw, 42px);
+  text-shadow: 0 3px 0 #1a120e;
+}
+.panel.intro .fs-count { top: 47%; left: 68%; }
+.panel.collect .panel-amount { top: 62%; }
+.hud span {
+  background: url("assets/art-v5/ui/panels/pill_blank.webp") center / 100% 100% no-repeat;
+  border: 0; color: #fff6e6;
+}
+@media (max-width: 900px), (max-aspect-ratio: 3/4) {
+  .parallax { display: none; }
+  .painted { display: block; }
+  .stage[data-scene="vault"] .painted, .stage[data-scene="super"] .painted { display: none; }
+  .mascot { width: 96px; top: 4px; bottom: auto; }
+  .frame-wrap { width: min(98%, 560px); top: 56%; }
+  .img-btn.spin img { height: 76px; }
+}
+@keyframes sweep { from { opacity: 0.95; transform: translateX(-30%); } to { opacity: 0; transform: translateX(30%); } }
+@keyframes pulse { 50% { opacity: 0.9; } }
