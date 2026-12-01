@@ -670,8 +670,9 @@ function showError(message) {
 const MODE_LABEL = { base: "Base", ante: "Ante", bonus: "Heist", super: "Super Heist", epic: "Epic Heist" };
 
 function heistHtml() {
+  const base = betAmount();
   const card = (mode, title, blurb) => {
-    const price = money(betAmount() * MATH.modes[mode].cost);
+    const price = money(base * MATH.modes[mode].cost);
     return `<button class="art-card" type="button" data-mode="${mode}">
       <img alt="${title}" src="${MANIFEST.ui.cards[mode]}" />
       <b class="tier">${title}</b>
@@ -679,11 +680,16 @@ function heistHtml() {
       <span>${blurb}</span>
     </button>`;
   };
-  return `<div class="sheet book"><img class="book-banner" alt="" src="${MANIFEST.ui.heading}" /><h2>${copy.strings.featureTitle}</h2><div class="cards">
+  return `<div class="sheet book">
+    <div class="plaque"><img class="book-banner" alt="" src="${MANIFEST.ui.heading}" /><span class="plaque-title">${copy.strings.featureTitle}</span></div>
+    <p class="bet-note">${copy.strings.bet} ${money(base)}</p>
+    <div class="book-body"><div class="cards">
     ${card("bonus", "Normal", "Eight free tumbles.")}
     ${card("super", "Super", "Golden cells stay for the heist.")}
     ${card("epic", "Epic", "Starts with golden cells already lit.")}
-    </div><button class="text-btn" type="button" data-cancel>${copy.strings.cancel}</button></div>`;
+    </div></div>
+    <button class="text-btn book-close" type="button" data-cancel>${copy.strings.cancel}</button>
+  </div>`;
 }
 
 function infoHtml() {
@@ -693,9 +699,9 @@ function infoHtml() {
   const scatter = `<div class="pay-row"><img alt="" src="assets/art-v5/symbols/S.webp" /><span>${copy.symbols.S.name}</span><b>0.50×</b><b>2.00×</b><b>5.00×</b></div>`;
   const feature = (src, title, text) => `<article class="feature-card"><img alt="" src="${src}" /><div><b>${title}</b><p>${text}</p></div></article>`;
   const heist = (mode, title, text) => `<article class="feature-card"><img alt="" src="${MANIFEST.ui.cards[mode]}" /><div><b>${title}</b><p>${MATH.modes[mode].cost}×. ${text}</p></div></article>`;
+  const disclaimer = s.disclaimer.split(/(?<=\.)\s+/).map((line) => `<p class="disclaimer">${line}</p>`).join("");
   return `<div class="sheet book">
-    <img class="book-banner" alt="" src="${MANIFEST.ui.heading}" />
-    <h2>${s.gameName}</h2>
+    <div class="plaque"><img class="book-banner" alt="" src="${MANIFEST.ui.heading}" /><span class="plaque-title">${s.gameName}</span></div>
     <div class="tabs">
       <button type="button" data-tab="pay" class="on">${s.tabPay}</button>
       <button type="button" data-tab="features">${s.tabFeatures}</button>
@@ -703,27 +709,31 @@ function infoHtml() {
       <button type="button" data-tab="modes">${s.tabModes}</button>
       <button type="button" data-tab="rules">${s.tabRules}</button>
     </div>
-    <section data-page="pay">${payHead}${pay}${scatter}</section>
-    <section class="hidden" data-page="features">
+    <div class="book-body">
+    <section data-page="pay"><h3>${s.tabPay}</h3>${payHead}${pay}${scatter}</section>
+    <section class="hidden" data-page="features"><h3>${s.tabFeatures}</h3>
       ${feature("assets/art-v5/symbols/W.webp", copy.symbols.W.name, "Joins any cluster except clovers, coins, bells and the sack.")}
       ${feature("assets/art-v5/symbols/C3.webp", "Coins", "Bronze, silver and gold show a value.")}
       ${feature("assets/art-v5/symbols/K.webp", copy.symbols.K.name, "Gathers every coin on the grid.")}
       ${feature("assets/art-v5/symbols/M.webp", copy.symbols.M.name, "Multiplies that tumble, up to 15× with golden glow.")}
       ${feature("assets/art-v5/symbols/golden_square_L2.webp", "Golden cells", "Winning cells glow. Super and Epic keep them.")}
     </section>
-    <section class="hidden" data-page="heists">
+    <section class="hidden" data-page="heists"><h3>${s.tabHeists}</h3>
       ${heist("bonus", "Normal", "8 free tumbles. About 8 in 100 open a deeper vault.")}
       ${heist("super", "Super Heist", "8 free tumbles. Golden cells stay.")}
       ${heist("epic", "Epic Heist", "10 free tumbles, golden cells already lit.")}
     </section>
-    <section class="hidden" data-page="modes">${copy.rules.filter((line) => line.includes("RTP") || line.includes("Maximum") || line.startsWith("Base ") || line.startsWith("Ante ") || line.startsWith("Heist ") || line.startsWith("Super") || line.startsWith("Epic")).map((line) => `<p>${line}</p>`).join("")}</section>
+    <section class="hidden" data-page="modes"><h3>${s.tabModes}</h3>${copy.rules.filter((line) => line.includes("RTP") || line.includes("Maximum") || line.startsWith("Base ") || line.startsWith("Ante ") || line.startsWith("Heist ") || line.startsWith("Super") || line.startsWith("Epic")).map((line) => `<p>${line}</p>`).join("")}</section>
     <section class="hidden" data-page="rules">
+      <h3>Return</h3>
       <p><b>Base RTP 96.40%. Ante RTP 96.38%. Heist RTP 96.19%. Super Heist RTP 96.35%. Epic Heist RTP 96.31%.</b></p>
       <p><b>Maximum win 10,000× in every mode.</b></p>
-      <p class="disclaimer">${s.disclaimer}</p>
+      <h3>Engine disclaimer</h3>
+      ${disclaimer}
       ${copy.rules.filter((line) => !line.includes("RTP") && !line.startsWith("Maximum win")).map((line) => `<p>${line}</p>`).join("")}
     </section>
-    <button class="text-btn" type="button" data-cancel>${s.close}</button>
+    </div>
+    <button class="text-btn book-close" type="button" data-cancel>${s.close}</button>
   </div>`;
 }
 
@@ -926,7 +936,8 @@ function applyJurisdiction() {
     ui.replayPlay.textContent = copy.strings.play;
     showReplayCost();
   }
-  if (session.mock && !session.replay) {
+  const liveHost = /(^|\.)live\.engine\.io$/i.test(location.hostname);
+  if (session.mock && !session.replay && !liveHost) {
     document.querySelector(".topbar")?.insertAdjacentHTML("afterbegin", `<span class="pill">${copy.strings.preview}</span>`);
   }
 }
