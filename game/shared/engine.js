@@ -8,7 +8,7 @@
  * legendary ceiling without opening the 100×-bet templates.
  */
 
-export const GAME_ID = "le-goaty";
+export const GAME_ID = "copperbell-orchard";
 export const GAME_NAME = "LE GOATY";
 export const COLS = 6;
 export const ROWS = 5;

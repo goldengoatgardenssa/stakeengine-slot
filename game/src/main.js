@@ -3,8 +3,19 @@ import { formatMoney, fromApi, toApi } from "./format.js";
 import { createAudio } from "./audio.js";
 import { connect } from "./rgs.js";
 import { MATH } from "./math-config.js";
-import { detectArt } from "./manifest.js";
-import { mascotMarkup, symbolMarkup } from "./symbols.js";
+import { symbolMarkup } from "./symbols.js";
+import { ROW_COUNT, planTumble } from "./reels.js";
+
+const REELS = 6;
+const STRIP = ["L4", "L3", "L2", "L1", "H5", "H4", "H3", "H2", "H1", "C1", "C2", "C3", "M", "K", "W", "S"];
+const IDLE = [
+  ["W", "H1", "L1", "C3", "S"],
+  ["H2", "L2", "C1", "H5", "L4"],
+  ["K", "H3", "L3", "M", "H4"],
+  ["L1", "C2", "H1", "L2", "W"],
+  ["H4", "L4", "S", "H2", "C1"],
+  ["L3", "H5", "C3", "L1", "K"],
+];
 
 const params = new URLSearchParams(location.search);
 const audio = createAudio();
@@ -17,6 +28,7 @@ const bannerEl = document.querySelector("#banner");
 const fx = document.querySelector("#fx");
 const ctx = fx.getContext("2d");
 const mascot = document.querySelector("#mascot");
+const cabinet = document.querySelector("#cabinet");
 
 const ui = {
   balance: document.querySelector("#balance"),
@@ -39,6 +51,8 @@ const ui = {
   error: document.querySelector("#error"),
   replayControls: document.querySelector("#replay-controls"),
   replayPlay: document.querySelector("#replay-play"),
+  session: document.querySelector("#session"),
+  winbox: document.querySelector(".winbox"),
 };
 
 const HISTORY_KEY = "le-goaty-history";
@@ -62,8 +76,18 @@ let autoLoss = 0;
 let autoWin = 0;
 let sessionLoss = 0;
 let lastFeature = false;
-let forceId = null;
+let celebrated = false;
+let forceId = params.get("force");
+let removed = [];
+let board = [];
 const particles = [];
+const reelNodes = [];
+
+const GRID_NAME = {
+  W: "W", S: "S", c: "C1", d: "C2", e: "C3", m: "M", k: "K",
+  a: "H1", b: "H2", f: "H3", g: "H4", h: "H5",
+  1: "L1", 2: "L2", 3: "L3", 4: "L4",
+};
 
 function money(amount) {
   return formatMoney(amount, currency, social);
@@ -81,65 +105,250 @@ function renderMeters() {
   ui.winLabel.textContent = copy.strings.win;
   ui.betLabel.textContent = copy.strings.bet;
   ui.spin.textContent = autoLeft > 0 ? String(autoLeft) : copy.strings.spin;
-  ui.turbo.textContent = turbo ? copy.strings.stop : "Fast";
+  ui.auto.textContent = autoLeft > 0 ? copy.strings.stop : copy.strings.auto;
+  ui.heist.textContent = copy.strings.feature;
+  ui.turbo.textContent = turbo ? "Fast on" : "Fast";
   ui.turbo.setAttribute("aria-pressed", String(turbo));
   ui.ante?.setAttribute("aria-pressed", String(anteOn));
+  ui.sound.setAttribute("aria-label", soundOn ? copy.strings.soundOn : copy.strings.soundOff);
+  ui.sound.setAttribute("aria-pressed", String(soundOn));
 }
 
 function wait(ms) {
-  const limit = reduce || slam ? 16 : turbo ? Math.min(ms, ms * 0.4) : ms;
+  const limit = reduce || slam ? 16 : turbo ? Math.min(ms, Math.max(70, ms * 0.45)) : ms;
   return new Promise((resolve) => setTimeout(resolve, limit));
 }
 
-function cellEl(reel, row) {
-  return reelsEl.querySelector(`[data-reel="${reel}"][data-row="${row}"]`);
+function cellSize() {
+  const height = reelNodes[0]?.clientHeight || 0;
+  return height > 20 ? height / ROW_COUNT : 64;
 }
 
-const GRID_NAME = {
-  W: "W", S: "S", c: "C1", d: "C2", e: "C3", m: "M", k: "K",
-  a: "H1", b: "H2", f: "H3", g: "H4", h: "H5",
-  1: "L1", 2: "L2", 3: "L3", 4: "L4",
-};
-
-function columnsFrom(board) {
-  if (!board) return [];
-  if (Array.isArray(board)) return board;
-  const cols = Array.from({ length: 6 }, () => Array.from({ length: 5 }, () => ({ name: "L4" })));
-  const glyphs = board.grid || "";
+function columnsFrom(packed) {
+  if (!packed) return [];
+  if (Array.isArray(packed)) return packed;
+  const cols = Array.from({ length: REELS }, () => Array.from({ length: ROW_COUNT }, () => ({ name: "L4" })));
+  const glyphs = packed.grid || "";
   for (let index = 0; index < glyphs.length; index += 1) {
-    const reel = Math.floor(index / 5);
-    const row = index % 5;
+    const reel = Math.floor(index / ROW_COUNT);
+    const row = index % ROW_COUNT;
+    if (!cols[reel]) continue;
     cols[reel][row] = { name: GRID_NAME[glyphs[index]] || "L4" };
   }
-  for (const [reel, row, coin] of board.coins || []) cols[reel][row].coin = coin;
-  for (const [reel, row, bell] of board.bells || []) cols[reel][row].bell = bell;
-  for (const [reel, row, level] of board.golds || []) cols[reel][row].golden = level;
+  for (const [reel, row, coin] of packed.coins || []) cols[reel][row].coin = coin;
+  for (const [reel, row, bell] of packed.bells || []) cols[reel][row].bell = bell;
+  for (const [reel, row, level] of packed.golds || []) cols[reel][row].golden = level;
   return cols;
 }
 
-function paintGrid(board, dropping) {
+function makeCell(symbol, motion) {
+  const cell = document.createElement("div");
+  cell.className = "cell";
+  cell.style.height = `${cellSize()}px`;
+  const level = symbol.golden || 0;
+  if (level) cell.classList.add(`gold-${Math.min(3, level)}`);
+  cell.innerHTML = symbolMarkup(symbol, { motion });
+  return cell;
+}
+
+function fillStrip(strip, symbols, motion) {
+  const fragment = document.createDocumentFragment();
+  for (const symbol of symbols) fragment.append(makeCell(symbol, motion));
+  strip.replaceChildren(fragment);
+  strip.style.transform = "translate3d(0,0,0)";
+}
+
+function paintBoard(columns) {
+  board = columns;
+  columns.forEach((column, index) => {
+    const strip = reelNodes[index].querySelector(".strip");
+    fillStrip(strip, column, false);
+  });
+}
+
+function buildReels() {
   reelsEl.replaceChildren();
-  const columns = columnsFrom(board);
-  if (!columns.length) return;
-  const rows = columns[0]?.length || 0;
-  for (let row = 0; row < rows; row += 1) {
-    for (let reel = 0; reel < columns.length; reel += 1) {
-      const symbol = columns[reel][row];
-      const cell = document.createElement("div");
-      cell.className = "cell";
-      if (dropping) cell.classList.add("drop");
-      cell.dataset.reel = String(reel);
-      cell.dataset.row = String(row);
-      const level = symbol.golden || 0;
-      if (level) cell.classList.add(`gold-${Math.min(3, level)}`);
-      cell.innerHTML = symbolMarkup(symbol);
-      reelsEl.append(cell);
-    }
+  reelNodes.length = 0;
+  for (let reel = 0; reel < REELS; reel += 1) {
+    const column = document.createElement("div");
+    column.className = "reel";
+    column.dataset.reel = String(reel);
+    const strip = document.createElement("div");
+    strip.className = "strip";
+    column.append(strip);
+    reelsEl.append(column);
+    reelNodes.push(column);
   }
+}
+
+function cellEl(reel, row) {
+  return reelNodes[reel]?.querySelectorAll(".cell")[row] || null;
 }
 
 function mood(name) {
   mascot.className = `mascot ${name}`;
+}
+
+function spinEase(t) {
+  if (t < 0.16) return (t / 0.16) ** 2 * 0.1;
+  const u = (t - 0.16) / 0.84;
+  const c1 = 1.55;
+  const c3 = c1 + 1;
+  const back = 1 + c3 * (u - 1) ** 3 + c1 * (u - 1) ** 2;
+  return 0.1 + 0.9 * back;
+}
+
+function animateY(node, from, to, duration) {
+  return new Promise((resolve) => {
+    if (reduce || slam || duration < 20) {
+      node.style.transform = `translate3d(0, ${to}px, 0)`;
+      resolve();
+      return;
+    }
+    const start = performance.now();
+    const step = (now) => {
+      if (slam) {
+        node.style.transform = `translate3d(0, ${to}px, 0)`;
+        resolve();
+        return;
+      }
+      const t = Math.min(1, (now - start) / duration);
+      const y = from + (to - from) * spinEase(Math.min(1, t));
+      node.style.transform = `translate3d(0, ${y}px, 0)`;
+      if (t < 1) requestAnimationFrame(step);
+      else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+function leadCount(anticipation) {
+  if (reduce || slam) return 0;
+  return (turbo ? 8 : 12) + anticipation * 4;
+}
+
+function spinDuration(index, anticipation) {
+  if (turbo) return 320 + index * 48 + anticipation * 220;
+  return 760 + index * 120 + anticipation * 480;
+}
+
+async function spinReel(index, finalColumn, anticipation) {
+  const reel = reelNodes[index];
+  const strip = reel.querySelector(".strip");
+  const count = leadCount(anticipation);
+  const height = cellSize();
+  if (!count) {
+    fillStrip(strip, finalColumn, false);
+    strip.querySelectorAll(".cell").forEach((cell) => cell.classList.add("land"));
+    return;
+  }
+  const lead = Array.from({ length: count }, (_, step) => ({ name: STRIP[(index * 3 + step) % STRIP.length] }));
+  const tail = { name: STRIP[(index + 4) % STRIP.length] };
+  fillStrip(strip, lead.concat(finalColumn, [tail]), true);
+  const cells = strip.children;
+  finalColumn.forEach((symbol, row) => {
+    const cell = cells[count + row];
+    cell.innerHTML = symbolMarkup(symbol);
+    const level = symbol.golden || 0;
+    if (level) cell.classList.add(`gold-${Math.min(3, level)}`);
+  });
+  if (anticipation > 0) reel.classList.add("hot");
+  strip.classList.add("moving");
+  await animateY(strip, 0, -count * height, spinDuration(index, anticipation));
+  strip.classList.remove("moving");
+  reel.classList.remove("hot");
+  fillStrip(strip, finalColumn, false);
+  strip.querySelectorAll(".cell").forEach((cell) => cell.classList.add("land"));
+  audio.reelStop();
+}
+
+async function showReveal(event) {
+  const columns = columnsFrom(event.board);
+  removed = [];
+  const flags = event.anticipation || [];
+  if (flags.some((value) => value > 0)) {
+    mood("anticipate");
+    audio.anticipate();
+  }
+  await Promise.all(columns.map((column, index) => spinReel(index, column, flags[index] || 0)));
+  board = columns;
+  audio.land();
+}
+
+function onceMotion(node, duration) {
+  return new Promise((resolve) => {
+    const done = () => resolve();
+    node.addEventListener("transitionend", done, { once: true });
+    setTimeout(done, duration + 40);
+  });
+}
+
+async function tumbleReel(index, plan, column) {
+  const strip = reelNodes[index].querySelector(".strip");
+  const height = cellSize();
+  const duration = reduce || slam ? 16 : turbo ? 260 : 460;
+  const cells = [...strip.children];
+  if (plan.mode !== "drop" || cells.length !== ROW_COUNT) {
+    fillStrip(strip, column, false);
+    strip.style.transform = `translate3d(0, ${-ROW_COUNT * height}px, 0)`;
+    await animateY(strip, -ROW_COUNT * height, 0, duration);
+    fillStrip(strip, column, false);
+    strip.querySelectorAll(".cell").forEach((cell) => cell.classList.add("land"));
+    return;
+  }
+  const keep = new Set(plan.survivorRows);
+  cells.forEach((node, row) => {
+    node.style.position = "absolute";
+    node.style.left = "0";
+    node.style.width = "100%";
+    node.style.top = `${row * height}px`;
+    if (!keep.has(row)) node.classList.add("clear");
+  });
+  if (plan.fresh.length) await wait(130);
+  cells.forEach((node, row) => {
+    if (!keep.has(row)) node.remove();
+  });
+  const motions = [];
+  plan.survivorRows.forEach((fromRow, slot) => {
+    const node = cells[fromRow];
+    const end = plan.fresh.length + slot;
+    node.style.top = `${end * height}px`;
+    node.style.transform = `translate3d(0, ${(fromRow - end) * height}px, 0)`;
+    motions.push(node);
+  });
+  plan.fresh.forEach((symbol, slot) => {
+    const node = makeCell(symbol, false);
+    node.style.position = "absolute";
+    node.style.left = "0";
+    node.style.width = "100%";
+    node.style.top = `${slot * height}px`;
+    node.style.transform = `translate3d(0, ${-(slot + plan.fresh.length + 1) * height}px, 0)`;
+    strip.append(node);
+    motions.push(node);
+  });
+  strip.getBoundingClientRect();
+  for (const node of motions) {
+    node.style.transition = `transform ${duration}ms cubic-bezier(.18, 1.05, .32, 1)`;
+    node.style.transform = "translate3d(0,0,0)";
+  }
+  await Promise.all(motions.map((node) => onceMotion(node, duration)));
+  fillStrip(strip, column, false);
+  for (let slot = 0; slot < plan.fresh.length; slot += 1) {
+    strip.children[slot]?.classList.add("land");
+  }
+}
+
+async function showTumble(event) {
+  const next = columnsFrom(event.board);
+  const plans = board.length === next.length ? planTumble(board, next, removed) : next.map((column) => ({ mode: "replace", column }));
+  audio.tumble();
+  await Promise.all(next.map((column, index) => tumbleReel(index, plans[index], column)));
+  board = next;
+  removed = [];
+}
+
+function markRemoved(list) {
+  for (const pos of list || []) removed.push({ reel: pos.reel, row: pos.row });
 }
 
 function clearWins() {
@@ -150,7 +359,14 @@ function clearWins() {
 
 function highlight(wins) {
   for (const win of wins || []) {
-    for (const pos of win.positions || []) cellEl(pos.reel, pos.row)?.classList.add("win");
+    for (const pos of win.positions || []) {
+      const node = cellEl(pos.reel, pos.row);
+      if (!node) continue;
+      node.classList.add("win");
+      const rect = node.getBoundingClientRect();
+      const host = fx.getBoundingClientRect();
+      burst(rect.left - host.left + rect.width / 2, rect.top - host.top + rect.height / 2, 8, "#e2b15a");
+    }
   }
 }
 
@@ -171,13 +387,13 @@ function burst(x, y, count, color) {
 function fountain() {
   if (reduce) return;
   const width = fx.clientWidth || 600;
-  for (let i = 0; i < 48; i += 1) {
+  for (let i = 0; i < 56; i += 1) {
     particles.push({
-      x: width * 0.5 + (Math.random() - 0.5) * 80,
-      y: fx.clientHeight * 0.55,
-      vx: (Math.random() - 0.5) * 6,
-      vy: -5 - Math.random() * 4,
-      life: 70,
+      x: width * 0.5 + (Math.random() - 0.5) * 120,
+      y: fx.clientHeight * 0.62,
+      vx: (Math.random() - 0.5) * 7,
+      vy: -6 - Math.random() * 4,
+      life: 80,
       color: Math.random() > 0.5 ? "#e2b15a" : "#c4622d",
       r: 3,
     });
@@ -210,13 +426,14 @@ function frame() {
 async function countTo(target) {
   const start = winShown;
   const began = performance.now();
-  const duration = slam || reduce ? 40 : 500;
+  const duration = slam || reduce ? 40 : turbo ? 280 : 700;
+  ui.winbox?.classList.add("hot");
   await new Promise((resolve) => {
     const step = (now) => {
       const t = Math.min(1, (now - began) / duration);
-      winShown = start + (target - start) * t;
+      winShown = start + (target - start) * (1 - (1 - t) ** 3);
       ui.win.textContent = money(winShown);
-      if (t < 1) requestAnimationFrame(step);
+      if (t < 1 && !slam) requestAnimationFrame(step);
       else {
         winShown = target;
         renderMeters();
@@ -225,6 +442,7 @@ async function countTo(target) {
     };
     requestAnimationFrame(step);
   });
+  setTimeout(() => ui.winbox?.classList.remove("hot"), 500);
 }
 
 function waitGate(html) {
@@ -241,6 +459,10 @@ function waitGate(html) {
   });
 }
 
+function sceneCard(title, detail, button) {
+  return `<div class="scene-card"><div class="rays"></div><img alt="" src="assets/art-le-goaty/symbols/layers/W_base.webp" /><b>${title}</b><p>${detail || ""}</p><button class="text-btn" type="button" data-go>${button}</button></div>`;
+}
+
 const TIER_COPY = {
   nice: () => copy.strings.nice,
   big: () => copy.strings.big,
@@ -249,20 +471,28 @@ const TIER_COPY = {
   legendary: () => copy.strings.legendary,
 };
 
+function showBanner(text) {
+  bannerEl.innerHTML = `<strong>${text}</strong>`;
+  setTimeout(() => {
+    if (bannerEl.firstChild) bannerEl.replaceChildren();
+  }, turbo ? 700 : 1400);
+}
+
 async function ceremony(level) {
   const label = TIER_COPY[level]?.();
-  if (!label) return;
+  if (!label || celebrated) return;
+  celebrated = true;
   if (level === "mega" || level === "epic" || level === "legendary") mood("shock");
   else mood("celebrate");
   fountain();
   audio.win(level);
   stage.classList.add("shake");
   veilEl.classList.remove("hidden");
-  veilEl.innerHTML = `<div class="ceremony"><div class="sun"></div><b>${label}</b><strong class="roll">${money(winShown)}</strong></div>`;
+  veilEl.innerHTML = `<div class="ceremony tier-${level}"><div class="rays"></div><b>${label}</b><strong class="roll">${money(winShown)}</strong></div>`;
   await new Promise((resolve) => {
     const done = () => resolve();
     veilEl.addEventListener("pointerdown", done, { once: true });
-    setTimeout(done, slam || reduce ? 200 : level === "legendary" ? 2600 : 1600);
+    setTimeout(done, slam || reduce ? 200 : level === "legendary" ? 2800 : 1700);
   });
   veilEl.classList.add("hidden");
   veilEl.innerHTML = "";
@@ -272,31 +502,36 @@ async function ceremony(level) {
 
 async function playEvents(events) {
   let feature = false;
+  celebrated = false;
   for (const event of events) {
     if (session?.client?.event && !session.replay) session.client.event(event.index).catch(() => {});
     switch (event.type) {
       case "reveal":
+        clearWins();
+        await showReveal(event);
+        break;
       case "tumbleBoard":
         clearWins();
-        paintGrid(event.board, event.type === "tumbleBoard");
-        if (event.type === "tumbleBoard") audio.tumble();
-        else audio.land();
-        if ((event.anticipation || []).some((value) => value > 0)) {
-          mood("anticipate");
-          columnsFrom(event.board).forEach((column, reel) => {
-            if (event.anticipation[reel]) column.forEach((_, row) => cellEl(reel, row)?.classList.add("hot"));
-          });
-        }
-        await wait(event.type === "tumbleBoard" ? 280 : 180);
+        await showTumble(event);
         break;
-      case "winInfo":
+      case "winInfo": {
+        for (const win of event.wins || []) markRemoved(win.positions);
         highlight(event.wins);
         mood("celebrate");
         audio.coin();
-        await wait(320);
+        const hit = ((event.totalWin || 0) / 100) * wagered;
+        if (hit > winShown) {
+          winShown = hit;
+          ui.win.textContent = money(winShown);
+        }
+        await wait(700);
         break;
+      }
       case "collector": {
         audio.sack();
+        markRemoved([event.sack, ...(event.coins || [])]);
+        cellEl(event.sack.reel, event.sack.row)?.classList.add("win");
+        for (const coin of event.coins || []) cellEl(coin.reel, coin.row)?.classList.add("win");
         const sack = cellEl(event.sack.reel, event.sack.row);
         const to = sack?.getBoundingClientRect();
         for (const coin of event.coins || []) {
@@ -318,6 +553,7 @@ async function playEvents(events) {
         }
         break;
       case "multiplierLand":
+        markRemoved([{ reel: event.reel, row: event.row }]);
         cellEl(event.reel, event.row)?.classList.add("bell-slam");
         stage.classList.add("shake");
         audio.bell();
@@ -325,29 +561,32 @@ async function playEvents(events) {
         stage.classList.remove("shake");
         break;
       case "multiplierApply":
-        ui.win.classList.add("win-burst");
-        setTimeout(() => ui.win.classList.remove("win-burst"), 400);
+        ui.winbox?.classList.add("hot");
+        setTimeout(() => ui.winbox?.classList.remove("hot"), 400);
         break;
       case "setWin":
+        if (event.winLevel && event.winLevel !== "nice") showBanner(TIER_COPY[event.winLevel]?.() || "");
         break;
       case "setTotalWin":
         await countTo((event.amount / 100) * wagered);
         break;
       case "bonusReveal":
-        await waitGate(`<div class="ceremony"><b>${copy.strings.deeper}</b><button class="text-btn" type="button" data-go>${copy.strings.start}</button></div>`);
+        await waitGate(sceneCard(copy.strings.deeper, "", copy.strings.start));
         break;
-      case "freeSpinTrigger":
+      case "freeSpinTrigger": {
         feature = true;
         lastFeature = true;
         stage.classList.add("feature");
         audio.setTheme("bonus");
         audio.feature();
         mood("celebrate");
-        await waitGate(`<div class="ceremony"><b>${copy.strings.featureIntro(String(event.bonusTier || "normal").toUpperCase(), event.totalFs).replace("\n", "<br>")}</b><button class="text-btn" type="button" data-go>${copy.strings.start}</button></div>`);
+        const lines = copy.strings.featureIntro(String(event.bonusTier || "normal").toUpperCase(), event.totalFs).split("\n");
+        await waitGate(sceneCard(lines[0], lines[1] || "", copy.strings.start));
         break;
+      }
       case "freeSpinRetrigger":
-        hudEl.insertAdjacentHTML("beforeend", `<span>+${event.added}</span>`);
-        await wait(400);
+        showBanner(`+${event.added} ${copy.strings.freespins}`);
+        await wait(360);
         break;
       case "updateFreeSpin":
         hudEl.innerHTML = `<span>${copy.strings.freespins} ${event.amount}/${event.total}</span><span>${copy.strings.meter} ${event.meter}×</span>`;
@@ -355,10 +594,11 @@ async function playEvents(events) {
       case "freeSpinEnd":
         await countTo((event.amount / 100) * wagered);
         if (event.winLevel) await ceremony(event.winLevel);
-        await waitGate(`<div class="ceremony"><b>${copy.strings.featureOutro}<br>${money(winShown)}</b><button class="text-btn" type="button" data-go>${copy.strings.collect}</button></div>`);
+        await waitGate(sceneCard(copy.strings.featureOutro, money(winShown), copy.strings.collect));
         stage.classList.remove("feature");
         audio.setTheme("base");
         mood("idle");
+        hudEl.replaceChildren();
         break;
       case "wincap":
         await ceremony("legendary");
@@ -387,13 +627,18 @@ function closeModal() {
 
 function infoHtml() {
   const rows = Object.entries(MATH.paytable)
-    .map(([id, pays]) => `<tr><td>${copy.symbols[id].name}</td><td>${(pays[5] / 100).toFixed(2)}×</td><td>${(pays[8] / 100).toFixed(2)}×</td><td>${(pays[12] / 100).toFixed(2)}×</td></tr>`)
+    .map(([id, pays]) => `<tr><td><div class="thumb">${symbolMarkup({ name: id })}</div></td><td>${copy.symbols[id].name}</td><td>${(pays[5] / 100).toFixed(2)}×</td><td>${(pays[8] / 100).toFixed(2)}×</td><td>${(pays[12] / 100).toFixed(2)}×</td></tr>`)
     .join("");
+  const scatter = MATH.scatterPay || {};
+  const scatterLine = `Three clovers return ${(scatter[3] / 100).toFixed(2)}×. Four return ${(scatter[4] / 100).toFixed(2)}×. Five return ${(scatter[5] / 100).toFixed(2)}×.`;
   return `<div class="sheet"><h2>${copy.strings.gameName}</h2><p>${copy.strings.tagline}</p>
-    <h3>${copy.strings.rules}</h3>${copy.rules.map((rule) => `<p>${rule}</p>`).join("")}
-    <h3>${copy.strings.table}</h3>
-    <table><thead><tr><th>Symbol</th><th>5</th><th>8</th><th>12</th></tr></thead><tbody>${rows}</tbody></table>
-    ${copy.strings.uiGuide.map((line) => `<p>${line}</p>`).join("")}
+    <div class="sheet-grid">
+      <div><h3>${copy.strings.rules}</h3>${copy.rules.map((rule) => `<p>${rule}</p>`).join("")}
+        ${copy.strings.uiGuide.map((line) => `<p>${line}</p>`).join("")}</div>
+      <div class="pays"><h3>${copy.strings.table}</h3>
+        <table><thead><tr><th></th><th>Symbol</th><th>5</th><th>8</th><th>12</th></tr></thead><tbody>${rows}</tbody></table>
+        <p>${scatterLine}</p></div>
+    </div>
     <p>${copy.strings.disclaimer}</p>
     <button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`;
 }
@@ -430,6 +675,7 @@ async function doSpin(nextMode) {
   lastFeature = false;
   wagered = betAmount();
   sessionLoss += stake;
+  const started = performance.now();
   const amount = session.betLevelsApi[betIndex];
   let played = null;
   try {
@@ -448,6 +694,9 @@ async function doSpin(nextMode) {
     } else showError(copy.strings.connectFail);
     return;
   }
+  const minimum = session.jurisdiction?.minimumRoundDuration || 0;
+  const remain = minimum - (performance.now() - started);
+  if (remain > 0) await wait(remain);
   if (played) rememberRound(nextMode, stake, winShown, played.state);
   spinning = false;
   mood("idle");
@@ -472,18 +721,15 @@ function rememberRound(modeName, bet, win, events) {
 }
 
 function showError(message) {
+  document.querySelector("#boot")?.remove();
   ui.error.classList.remove("hidden");
   ui.error.innerHTML = `<div><h1>${copy.strings.gameName}</h1><p>${message}</p></div>`;
 }
 
 function heistHtml() {
-  const card = (mode, title, blurb) => `<div class="card"><div>${title}</div><b>${MATH.modes[mode].cost}×</b><p>${blurb}</p>
-    <button class="text-btn" type="button" data-mode="${mode}">${copy.strings.confirm}</button></div>`;
-  return `<div class="sheet"><h2>${copy.strings.featureTitle}</h2><div class="cards">
-    ${card("bonus", "Normal", "Eight free tumbles.")}
-    ${card("super", "Super", "Golden cells stay for the heist.")}
-    ${card("epic", "Epic", "Starts with golden cells already lit.")}
-    </div><button class="text-btn" type="button" data-cancel>${copy.strings.cancel}</button></div>`;
+  const cards = (copy.strings.heistCards || []).map((card) => `<div class="card"><div>${card.title}</div><b>${MATH.modes[card.mode].cost}×</b><p>${card.blurb}</p>
+    <button class="text-btn" type="button" data-mode="${card.mode}">${copy.strings.confirm}</button></div>`).join("");
+  return `<div class="sheet"><h2>${copy.strings.featureTitle}</h2><div class="cards">${cards}</div><button class="text-btn" type="button" data-cancel>${copy.strings.cancel}</button></div>`;
 }
 
 function bind() {
@@ -610,9 +856,11 @@ function bind() {
     ui.replayPlay.textContent = copy.strings.playAgain;
   });
   window.addEventListener("keydown", (event) => {
-    if (event.code !== "Space") return;
-    if (session?.jurisdiction?.disabledSpacebar) return;
+    if (event.code !== "Space" && event.code !== "Enter") return;
+    if (event.code === "Space" && session?.jurisdiction?.disabledSpacebar) return;
     if (!ui.modal.classList.contains("hidden") || session?.replay) return;
+    const tag = event.target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
     event.preventDefault();
     doSpin(anteOn ? "ante" : "base");
   });
@@ -625,6 +873,7 @@ function applyJurisdiction() {
   if (rules.disabledTurbo) ui.turbo.classList.add("hidden");
   if (rules.disabledAutoplay) ui.auto.classList.add("hidden");
   if (rules.disabledBuyFeature) ui.heist.classList.add("hidden");
+  if (rules.displaySessionTimer) ui.session.classList.remove("hidden");
   if (session.replay) {
     document.querySelector("#stepper").classList.add("hidden");
     document.querySelector("#mode-actions").classList.add("hidden");
@@ -636,21 +885,43 @@ function applyJurisdiction() {
   }
 }
 
-function hideBrokenArt() {
-  document.querySelectorAll("img").forEach((img) => {
-    img.addEventListener("error", () => img.classList.add("hidden"));
-  });
+function resizeCells() {
+  if (spinning) return;
+  const height = cellSize();
+  for (const reel of reelNodes) {
+    for (const cell of reel.querySelectorAll(".cell")) cell.style.height = `${height}px`;
+  }
+}
+
+async function preloadArt() {
+  const names = ["W", "S", "C1", "C2", "C3", "M", "K", "H1", "H2", "H3", "H4", "H5", "L1", "L2", "L3", "L4"];
+  const urls = names.flatMap((name) => ["base", "glow", "highlight"].map((layer) => `assets/art-le-goaty/symbols/layers/${name}_${layer}.webp`));
+  await Promise.race([
+    Promise.all(urls.map((src) => new Promise((resolve) => {
+      const image = new Image();
+      image.onload = () => resolve();
+      image.onerror = () => resolve();
+      image.src = src;
+    }))),
+    wait(1800),
+  ]);
 }
 
 async function boot() {
-  mascot.innerHTML = mascotMarkup();
-  hideBrokenArt();
-  await detectArt();
+  window.addEventListener("error", (event) => {
+    const target = event.target;
+    if (target instanceof HTMLImageElement && target.classList.contains("base")) {
+      target.closest(".sym")?.classList.add("fallback");
+    }
+  }, true);
+  mascot.innerHTML = `<img alt="" src="assets/art-le-goaty/symbols/layers/W_base.webp" />`;
+  buildReels();
+  requestAnimationFrame(frame);
+  new ResizeObserver(() => resizeCells()).observe(cabinet);
   try {
     const saved = JSON.parse(localStorage.getItem(AUDIO_KEY) || "{}");
     if (typeof saved.sfx === "number") audio.setLevels({ sfx: saved.sfx, musicLevel: saved.music, sound: saved.soundOn });
   } catch { /* ignore */ }
-  requestAnimationFrame(frame);
   try {
     session = await connect(params);
   } catch (error) {
@@ -669,7 +940,18 @@ async function boot() {
   applyJurisdiction();
   renderMeters();
   bind();
-  paintGrid([0, 1, 2, 3, 4, 5].map(() => ["L1", "L2", "L3", "L4", "H5"].map((name) => ({ name }))));
+  await preloadArt();
+  paintBoard(IDLE.map((column) => column.map((name) => ({ name }))));
+  document.querySelector("#boot")?.remove();
+  if (session.jurisdiction?.displaySessionTimer) {
+    const began = Date.now();
+    setInterval(() => {
+      const elapsed = Math.floor((Date.now() - began) / 1000);
+      const minutes = String(Math.floor(elapsed / 60)).padStart(2, "0");
+      const seconds = String(elapsed % 60).padStart(2, "0");
+      ui.session.textContent = `${minutes}:${seconds}`;
+    }, 1000);
+  }
   if (session.resume) await settle(session.resume);
 }
 

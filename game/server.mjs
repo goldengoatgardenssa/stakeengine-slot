@@ -38,5 +38,5 @@ createServer(async (request, response) => {
     response.end("not found");
   }
 }).listen(port, "127.0.0.1", () => {
-  console.log(`Copperbell Orchard on http://127.0.0.1:${port}`);
+  console.log(`LE GOATY on http://127.0.0.1:${port}`);
 });

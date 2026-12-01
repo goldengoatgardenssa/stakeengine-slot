@@ -1,5 +1,5 @@
 export const MATH = {
-  "gameId": "le-goaty",
+  "gameId": "copperbell-orchard",
   "gameName": "LE GOATY",
   "maxWinX": 10000,
   "paytable": {

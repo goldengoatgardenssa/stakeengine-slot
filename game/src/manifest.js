@@ -4,7 +4,7 @@
  * A boot probe sets useArt when symbols/W.webp is present.
  */
 export const MANIFEST = {
-  game: "le-goaty",
+  game: "copperbell-orchard",
   useArt: false,
   frame: {
     id: "frame_6x5",
