@@ -108,20 +108,18 @@ button { font: inherit; cursor: pointer; }
   box-shadow: inset 0 0 0 3px #1a120e;
 }
 .cell {
-  position: relative; display: grid; place-items: center;
-  background: rgba(255, 246, 230, 0.88);
-  border-radius: 10px; overflow: hidden;
-  animation: land 0.28s ease;
+  position: relative; display: block;
+  background: transparent;
+  border-radius: 4px; overflow: hidden;
+  min-width: 0; min-height: 0; height: 100%;
 }
-.cell.drop { animation: drop 0.34s ease; }
-.cell.win { outline: 3px solid var(--gold); z-index: 1; animation: pop 0.4s ease; }
+.cell.win { outline: 3px solid var(--gold); z-index: 1; }
 .cell.hot { box-shadow: inset 0 0 0 3px var(--gold); }
 .cell.gold-1 { box-shadow: inset 0 0 0 3px #e2b15a, 0 0 10px rgba(226,177,90,0.6); }
 .cell.gold-2 { box-shadow: inset 0 0 0 4px #ffd56a, 0 0 16px #e2b15a; background: #fff1c9; }
 .cell.gold-3 { box-shadow: inset 0 0 0 4px #fff, 0 0 22px #ffe08a; background: #ffe7a8; animation: pulse 0.8s ease infinite; }
-.cell.bell-slam { animation: slam 0.35s ease; }
-.cell.suck { transition: transform 0.4s ease; z-index: 4; }
-.sym { width: 86%; height: 86%; position: relative; }
+.cell.bell-slam .sym { animation: pop 0.35s ease; }
+.sym { position: absolute; inset: 6%; }
 .sym svg, .sym img { width: 100%; height: 100%; object-fit: contain; }
 .coin-value, .bell-value {
   position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%);
@@ -305,18 +303,17 @@ body.social #heist .social-label {
 .settings label { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0; font-weight: 700; }
 .replay-controls { position: static; transform: none; }
 .replay-controls.playing { display: none !important; }
-.cell { background: transparent; border-radius: 4px; overflow: visible; }
-.cell { min-height: 0; height: 100%; }
-.sym { position: relative; width: 100%; height: 100%; }
-.sym .ly { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.sym .glow { mix-blend-mode: screen; opacity: 0.55; animation: pulse 1.6s ease-in-out infinite; }
-.sym .hi { opacity: 0; }
-.cell.win .hi, .cell.land .hi { animation: sweep 0.7s ease; }
-.cell.drop { animation: drop 0.32s ease; }
-.cell.drop::after {
-  content: ""; position: absolute; left: 10%; right: 10%; bottom: 0; height: 14px;
-  background: url("assets/art-v5/ui/particles/smoke_1.webp") center / contain no-repeat;
-  animation: rise 0.45s ease forwards; pointer-events: none;
+.cell { background: transparent; overflow: hidden; min-width: 0; min-height: 0; height: 100%; }
+.sym { position: absolute; inset: 4%; width: auto; height: auto; }
+.sym .ly { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 1; }
+.sym .base { z-index: 1; }
+.sym .glow { z-index: 0; opacity: 0.35; }
+.sym .hi { z-index: 2; opacity: 0; }
+.cell.win .sym { animation: pop 0.35s ease; }
+.cell.drop .sym { animation: drop 0.28s ease backwards; }
+.flyer {
+  position: absolute; z-index: 8; margin: 0; pointer-events: none;
+  transition: transform 0.4s ease, opacity 0.4s ease;
 }
 .plate, .bell-num {
   position: absolute; z-index: 2; display: grid; place-items: center;
@@ -329,7 +326,7 @@ body.social #heist .social-label {
 .win-scene, .panel { position: relative; border: 0; background: none; padding: 0; }
 .win-scene { width: min(92vw, 760px); animation: banner-in 0.45s cubic-bezier(.2, .8, .2, 1) both; }
 .panel { animation: banner-in 0.4s ease both; }
-.cell.drop, .cell.win, .cell.suck, .mascot img, .win-scene { will-change: transform; }
+.mascot img, .win-scene { will-change: transform; }
 .win-scene .sun { position: absolute; left: 50%; top: 46%; width: 140%; transform: translate(-50%, -50%); animation: spin 10s linear infinite; }
 .win-scene .banner { position: relative; width: 100%; }
 .win-scene .roll { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); font-size: clamp(22px, 4vw, 40px); }
@@ -350,7 +347,7 @@ body.social #heist .social-label {
   .stage[data-scene="vault"] .painted, .stage[data-scene="super"] .painted { display: none; }
   .mascot { width: 84px; top: 18px; left: 6px; bottom: auto; }
   .frame-wrap { padding: 78px 8px 8px; align-items: flex-start; }
-  .reels { width: min(100%, calc((100dvh - 250px) * 6 / 5)); }
+  .reels { width: min(100%, 100cqw, calc(100cqh * 6 / 5)); max-height: 100%; }
   .img-btn.spin img { height: 76px; }
   .settings { top: 8px; left: 8px; right: 8px; width: auto; }
 }

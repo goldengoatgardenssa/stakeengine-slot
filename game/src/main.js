@@ -4,7 +4,7 @@ import { createAudio } from "./audio.js";
 import { connect } from "./rgs.js";
 import { MATH } from "./math-config.js";
 import { MANIFEST, detectArt } from "./manifest.js";
-import { goldenMarkup, symbolMarkup } from "./symbols.js";
+import { BOARD_COLS, BOARD_ROWS, decodeBoard, goldenMarkup, symbolMarkup } from "./symbols.js";
 
 const params = new URLSearchParams(location.search);
 const audio = createAudio();
@@ -134,47 +134,64 @@ function cellEl(reel, row) {
   return reelsEl.querySelector(`[data-reel="${reel}"][data-row="${row}"]`);
 }
 
-const GRID_NAME = {
-  W: "W", S: "S", c: "C1", d: "C2", e: "C3", m: "M", k: "K",
-  a: "H1", b: "H2", f: "H3", g: "H4", h: "H5",
-  1: "L1", 2: "L2", 3: "L3", 4: "L4",
-};
-
-function columnsFrom(board) {
-  if (!board) return [];
-  if (Array.isArray(board)) return board;
-  const cols = Array.from({ length: 6 }, () => Array.from({ length: 5 }, () => ({ name: "L4" })));
-  const glyphs = board.grid || "";
-  for (let index = 0; index < glyphs.length; index += 1) {
-    const reel = Math.floor(index / 5);
-    const row = index % 5;
-    cols[reel][row] = { name: GRID_NAME[glyphs[index]] || "L4" };
-  }
-  for (const [reel, row, coin] of board.coins || []) cols[reel][row].coin = coin;
-  for (const [reel, row, bell] of board.bells || []) cols[reel][row].bell = bell;
-  for (const [reel, row, level] of board.golds || []) cols[reel][row].golden = level;
-  return cols;
-}
+let shownBoard = null;
+let roundToken = 0;
 
 function paintGrid(board, dropping) {
-  reelsEl.replaceChildren();
-  const columns = columnsFrom(board);
-  if (!columns.length) return;
-  const rows = columns[0]?.length || 0;
-  for (let row = 0; row < rows; row += 1) {
-    for (let reel = 0; reel < columns.length; reel += 1) {
+  shownBoard = board;
+  const columns = decodeBoard(board);
+  const previous = reelsEl.querySelectorAll(".cell");
+  const sameShape = previous.length === BOARD_COLS * BOARD_ROWS;
+  if (!sameShape) reelsEl.replaceChildren();
+  for (let row = 0; row < BOARD_ROWS; row += 1) {
+    for (let reel = 0; reel < BOARD_COLS; reel += 1) {
       const symbol = columns[reel][row];
-      const cell = document.createElement("div");
-      cell.className = dropping ? "cell drop" : "cell land";
-      cell.style.animationDelay = `${reel * 40 + row * 18}ms`;
+      let cell = sameShape ? previous[row * BOARD_COLS + reel] : null;
+      if (!cell) {
+        cell = document.createElement("div");
+        reelsEl.append(cell);
+      }
+      cell.className = dropping ? "cell drop" : "cell";
+      cell.style.animationDelay = dropping ? `${reel * 28}ms` : "";
+      cell.style.transform = "";
       cell.dataset.reel = String(reel);
       cell.dataset.row = String(row);
+      cell.dataset.sym = symbol.name;
       const level = symbol.golden || 0;
       if (level) cell.classList.add(`gold-${Math.min(3, level)}`);
-      cell.innerHTML = symbolMarkup(symbol) + (level ? goldenMarkup(level) : "");
-      reelsEl.append(cell);
+      const markup = symbolMarkup(symbol) + (level ? goldenMarkup(level) : "");
+      if (cell.dataset.markup !== markup) {
+        cell.dataset.markup = markup;
+        cell.innerHTML = markup;
+      }
     }
   }
+}
+
+function reconcile(board = shownBoard) {
+  if (!board || !reelsEl) return;
+  paintGrid(board, false);
+}
+
+function flyCopies(nodes, target) {
+  if (!target) return [];
+  const stageBox = stage.getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  return nodes.filter(Boolean).map((node) => {
+    const from = node.getBoundingClientRect();
+    const ghost = node.cloneNode(true);
+    ghost.classList.add("flyer");
+    ghost.style.left = `${from.left - stageBox.left}px`;
+    ghost.style.top = `${from.top - stageBox.top}px`;
+    ghost.style.width = `${from.width}px`;
+    ghost.style.height = `${from.height}px`;
+    stage.appendChild(ghost);
+    requestAnimationFrame(() => {
+      ghost.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(0.25)`;
+      ghost.style.opacity = "0";
+    });
+    return ghost;
+  });
 }
 
 function mood(name) {
@@ -331,9 +348,10 @@ function noteEvent(index) {
   eventChain = eventChain.then(() => session.client.event(marker)).catch(() => {});
 }
 
-async function playEvents(events) {
+async function playEvents(events, token = roundToken) {
   let feature = false;
   for (let step = 0; step < events.length; step += 1) {
+    if (token !== roundToken) return feature;
     const event = events[step];
     noteEvent(event.index ?? step);
     switch (event.type) {
@@ -347,11 +365,12 @@ async function playEvents(events) {
         } else audio.land();
         if ((event.anticipation || []).some((value) => value > 0)) {
           mood("anticipate");
-          columnsFrom(event.board).forEach((column, reel) => {
+          decodeBoard(event.board).forEach((column, reel) => {
             if (event.anticipation[reel]) column.forEach((_, row) => cellEl(reel, row)?.classList.add("hot"));
           });
         }
         await wait(event.type === "tumbleBoard" ? 280 : 180);
+        if (token === roundToken) reconcile(event.board);
         break;
       case "winInfo":
         highlight(event.wins);
@@ -362,15 +381,10 @@ async function playEvents(events) {
       case "collector": {
         audio.sack();
         const sack = cellEl(event.sack.reel, event.sack.row);
-        const to = sack?.getBoundingClientRect();
-        for (const coin of event.coins || []) {
-          const node = cellEl(coin.reel, coin.row);
-          if (!node || !to) continue;
-          const from = node.getBoundingClientRect();
-          node.classList.add("suck");
-          node.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(0.15)`;
-        }
+        const ghosts = flyCopies((event.coins || []).map((coin) => cellEl(coin.reel, coin.row)), sack);
         await wait(420);
+        ghosts.forEach((ghost) => ghost.remove());
+        if (token === roundToken) reconcile();
         break;
       }
       case "goldenSet":
@@ -444,6 +458,8 @@ async function playEvents(events) {
         console.warn("unhandled event", event.type);
     }
   }
+  if (token === roundToken) reconcile();
+  return feature;
 }
 
 function closeSettings() {
@@ -487,7 +503,7 @@ function pendingEvents(round) {
   return { skipped: events.slice(0, start), rest: events.slice(start) };
 }
 
-async function settle(round) {
+async function settle(round, token = roundToken) {
   const base = fromApi(round.amount || toApi(betAmount()));
   if (base > 0) wagered = base;
   const { skipped, rest } = pendingEvents(round);
@@ -495,7 +511,7 @@ async function settle(round) {
   if (lastBoard) paintGrid(lastBoard.board, false);
   winShown = 0;
   renderMeters();
-  await playEvents(rest);
+  await playEvents(rest, token);
   const stillOpen = round.active === true || (round.active == null && Number(round.payout) > 0);
   if (stillOpen && !session.replay) {
     const ended = await session.client.endRound();
@@ -524,6 +540,7 @@ async function doSpin(nextMode) {
     autoLeft = 0;
     return;
   }
+  const token = ++roundToken;
   spinning = true;
   slam = false;
   roundStarted = performance.now();
@@ -541,10 +558,11 @@ async function doSpin(nextMode) {
     played = data.round;
     balance = fromApi(data.balance.amount);
     renderMeters();
-    await settle(data.round);
+    await settle(data.round, token);
     net += winShown;
   } catch (error) {
     spinning = false;
+    renderMeters();
     autoLeft = 0;
     net += stake;
     if (error.message === "ERR_IPB") {
@@ -558,6 +576,7 @@ async function doSpin(nextMode) {
   if (played) rememberRound(nextMode, stake, winShown, played.state);
   spinning = false;
   mood("idle");
+  renderMeters();
   if (autoLeft > 0 && (nextMode === "base" || nextMode === "ante")) {
     if (stopOnFeature && lastFeature) autoLeft = 0;
     if (autoLoss > 0 && sessionLoss >= autoLoss) autoLeft = 0;
@@ -663,10 +682,13 @@ function bind() {
         const item = list[Number(button.dataset.hist)];
         closeModal();
         if (item?.events) {
+          const token = ++roundToken;
           spinning = true;
           wagered = item.bet || betAmount();
-          await playEvents(item.events);
+          await playEvents(item.events, token);
           spinning = false;
+          reconcile();
+          renderMeters();
         }
       });
     });
@@ -722,6 +744,8 @@ function bind() {
       state: data.state || [],
     });
     spinning = false;
+    reconcile();
+    renderMeters();
     ui.replayControls.classList.remove("playing");
     ui.replayPlay.textContent = copy.strings.playAgain;
   });
@@ -809,6 +833,10 @@ async function boot() {
     if (typeof saved.sfx === "number") audio.setLevels({ sfx: saved.sfx, musicLevel: saved.music, sound: saved.soundOn });
   } catch { /* ignore */ }
   requestAnimationFrame(frame);
+  window.addEventListener("resize", () => reconcile());
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) reconcile();
+  });
   try {
     session = await connect(params);
   } catch (error) {
