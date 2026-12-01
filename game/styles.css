@@ -440,7 +440,21 @@ body.blocked #app { pointer-events: none; }
 .feature-card { grid-template-columns: 72px 1fr; }
 .feature-card p { margin: 2px 0 0; }
 .pay-row.head { opacity: 0.7; font-size: 12px; }
-.art-card img { max-height: min(34dvh, 280px); object-fit: contain; width: 100%; background: #1a120e; border-radius: 12px; }
+.art-card {
+  background:
+    radial-gradient(circle at 50% 20%, rgba(255, 220, 140, 0.18), transparent 45%),
+    linear-gradient(180deg, #6a4524, #2a180e);
+  border: 3px solid #e2c16a;
+  border-radius: 16px;
+  min-height: 180px;
+}
+.art-card img { max-height: min(34dvh, 280px); object-fit: contain; width: 100%; background: transparent; border-radius: 12px; }
+.plus-award {
+  position: absolute; right: 18px; top: 18px; z-index: 8;
+  background: #f6de9a; color: #3a220c; border: 3px solid #3a220c; border-radius: 999px;
+  padding: 4px 10px; font-family: Cinzel, Georgia, serif; font-size: 22px;
+  animation: pop 0.7s ease;
+}
 .art-card .tier { font-family: Cinzel, Georgia, serif; letter-spacing: 0.08em; }
 .panel-kicker, .panel-cta, .win-title {
   position: absolute; left: 8%; right: 8%; text-align: center; color: #fff6e6;

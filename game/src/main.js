@@ -418,7 +418,8 @@ async function playEvents(events, token = roundToken) {
       case "bonusReveal":
         mood("wink");
         setScene("super");
-        await waitGate(`<button class="panel pause" type="button" data-go aria-label="${copy.strings.deeper}"><img alt="" src="${MANIFEST.ui.panels.pause}" /><span class="panel-kicker">${copy.strings.deeper}</span></button>`);
+        if (event.added) showAddedTumbles(event.added);
+        await waitGate(`<button class="panel pause" type="button" data-go aria-label="${copy.strings.deeper}"><img alt="" src="${MANIFEST.ui.panels.pause}" /><span class="panel-kicker">${copy.strings.deeper}</span><span class="panel-cta">+${event.added || 2}</span></button>`);
         break;
       case "freeSpinTrigger":
         feature = true;
@@ -431,11 +432,11 @@ async function playEvents(events, token = roundToken) {
         await waitGate(`<button class="panel intro" type="button" data-go aria-label="${copy.strings.startHeist}"><img alt="" src="${MANIFEST.ui.panels.intro}" /><span class="panel-kicker">${copy.strings.freespins}</span><b class="fs-count">${event.totalFs}</b><span class="panel-cta">${copy.strings.startHeist}</span></button>`);
         break;
       case "freeSpinRetrigger":
-        hudEl.insertAdjacentHTML("beforeend", `<span>+${event.added}</span>`);
-        await wait(400);
+        showAddedTumbles(event.added, event.totalFs);
+        await wait(700);
         break;
       case "updateFreeSpin":
-        hudEl.innerHTML = `<span>${copy.strings.freespins} ${event.amount}/${event.total}</span><span>${copy.strings.meter} ${event.meter}×</span>`;
+        hudEl.innerHTML = `<span class="fs-line">Tumble ${event.amount} of <b data-fs-total>${event.total}</b></span><span>${copy.strings.meter} ${event.meter}×</span>`;
         break;
       case "freeSpinEnd": {
         const amount = displayWin(event.amount);
@@ -467,6 +468,46 @@ async function playEvents(events, token = roundToken) {
 }
 
 let roundPayout = null;
+let roundOpen = false;
+const closedRounds = new Set();
+
+function showAddedTumbles(added, total) {
+  if (!added) return;
+  const node = hudEl.querySelector("[data-fs-total]");
+  if (node) node.textContent = String(total ?? Number(node.textContent) + added);
+  const badge = document.createElement("span");
+  badge.className = "plus-award";
+  badge.textContent = `+${added}`;
+  hudEl.append(badge);
+}
+
+async function finishActiveRound(round) {
+  if (session?.replay || !round || round.active !== true) {
+    roundOpen = false;
+    return;
+  }
+  const key = String(round.betID ?? "open");
+  if (closedRounds.has(key)) {
+    roundOpen = false;
+    return;
+  }
+  closedRounds.add(key);
+  try {
+    const ended = await session.client.endRound();
+    if (ended?.balance) balance = fromApi(ended.balance.amount);
+    roundOpen = false;
+  } catch (error) {
+    if (roundClosed(error)) {
+      roundOpen = false;
+      if (session.client.balance) {
+        const fresh = await session.client.balance().catch(() => null);
+        if (fresh?.balance) balance = fromApi(fresh.balance.amount);
+      }
+    } else {
+      closedRounds.delete(key);
+    }
+  }
+}
 
 function displayWin(eventAmount) {
   if (roundPayout != null) return roundPayout;
@@ -482,6 +523,13 @@ const OPENING_BOARD = [
   ["L4", "L1", "H1", "L2", "L3"],
 ].map((column) => column.map((name) => ({ name })));
 
+function boardWithoutGold(board) {
+  if (!board || Array.isArray(board)) return board;
+  const next = { ...board };
+  delete next.golds;
+  return next;
+}
+
 function resetToBase() {
   stage.classList.remove("feature", "shake");
   setScene("base");
@@ -492,7 +540,7 @@ function resetToBase() {
   veilEl.classList.add("hidden");
   veilEl.innerHTML = "";
   stage.querySelectorAll(".flyer").forEach((node) => node.remove());
-  if (shownBoard) reconcile(shownBoard);
+  if (shownBoard) reconcile(boardWithoutGold(shownBoard));
   ui.spin.classList.remove("stopping");
   ui.spin.blur();
 }
@@ -555,17 +603,7 @@ async function settle(round, token = roundToken) {
   winShown = 0;
   renderMeters();
   await playEvents(rest, token);
-  if (round.active === true && !session.replay) {
-    try {
-      const ended = await session.client.endRound();
-      if (ended?.balance) balance = fromApi(ended.balance.amount);
-    } catch (error) {
-      if (roundClosed(error) && session.client.balance) {
-        const fresh = await session.client.balance().catch(() => null);
-        if (fresh?.balance) balance = fromApi(fresh.balance.amount);
-      }
-    }
-  }
+  await finishActiveRound(round);
   if (token === roundToken) resetToBase();
   renderMeters();
 }
@@ -577,7 +615,7 @@ async function finishRoundPace() {
 }
 
 async function doSpin(nextMode) {
-  if (locked) return;
+  if (locked || roundOpen) return;
   if (spinning) {
     if (!session?.jurisdiction?.disabledSlamstop) slam = true;
     return;
@@ -592,6 +630,7 @@ async function doSpin(nextMode) {
   }
   const token = ++roundToken;
   spinning = true;
+  roundOpen = true;
   slam = false;
   roundStarted = performance.now();
   audio.unlock();
@@ -626,6 +665,7 @@ async function doSpin(nextMode) {
       } catch { /* fall through to the connection message */ }
     }
     spinning = false;
+    roundOpen = false;
     renderMeters();
     autoLeft = 0;
     net += stake;
@@ -695,7 +735,7 @@ function heistHtml() {
     <div class="plaque"><img class="book-banner" alt="" src="${MANIFEST.ui.heading}" /><span class="plaque-title">${copy.strings.featureTitle}</span></div>
     <p class="bet-note">${copy.strings.bet} ${money(base)}</p>
     <div class="book-body"><div class="cards">
-    ${card("bonus", "Normal", "Eight free tumbles.")}
+    ${card("bonus", "Normal", "Starts with 8 tumbles. Clovers add 2.")}
     ${card("super", "Super", "Golden cells stay for the heist.")}
     ${card("epic", "Epic", "Starts with golden cells already lit.")}
     </div></div>
@@ -730,7 +770,7 @@ function infoHtml() {
       ${feature("assets/art-v5/symbols/golden_square_L2.webp", "Golden cells", "Winning cells glow. Super and Epic keep them.")}
     </section>
     <section class="hidden" data-page="heists"><h3>${s.tabHeists}</h3>
-      ${heist("bonus", "Normal", "8 free tumbles. About 8 in 100 open a deeper vault.")}
+      ${heist("bonus", "Normal", "Starts with 8 tumbles. About 8 in 100 add 2 more and keep golden cells.")}
       ${heist("super", "Super Heist", "8 free tumbles. Golden cells stay.")}
       ${heist("epic", "Epic Heist", "10 free tumbles, golden cells already lit.")}
     </section>
@@ -976,9 +1016,33 @@ function loadSprites() {
   });
 }
 
+function decodeImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const done = () => resolve();
+    img.onload = () => {
+      const ready = img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+      ready.then(done);
+    };
+    img.onerror = done;
+    img.src = src;
+  });
+}
+
+async function preloadPanels() {
+  const srcs = [
+    ...Object.values(MANIFEST.ui.cards || {}),
+    MANIFEST.ui.panels?.intro,
+    MANIFEST.ui.panels?.collect,
+    MANIFEST.ui.panels?.pause,
+  ].filter(Boolean);
+  await Promise.all(srcs.map(decodeImage));
+}
+
 async function boot() {
   loadSprites();
   hideBrokenArt();
+  const warming = preloadPanels();
   await detectArt();
   try {
     const saved = JSON.parse(localStorage.getItem(AUDIO_KEY) || "{}");
@@ -1028,6 +1092,7 @@ async function boot() {
   renderMeters();
   bind();
   paintGrid(OPENING_BOARD);
+  await warming;
   document.querySelector("#loading")?.remove();
   if (session.resume) {
     locked = true;
