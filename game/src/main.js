@@ -401,7 +401,14 @@ async function playEvents(events) {
   }
 }
 
+function closeSettings() {
+  const panel = document.querySelector("#settings");
+  panel.classList.add("hidden");
+  panel.innerHTML = "";
+}
+
 function openModal(html) {
+  closeSettings();
   ui.modal.classList.remove("hidden");
   ui.modal.innerHTML = html;
   ui.modal.querySelector("[data-cancel]")?.addEventListener("click", closeModal);
@@ -603,27 +610,36 @@ function bind() {
     });
   });
   ui.sound.addEventListener("click", () => {
-    openModal(`<div class="sheet"><h2>${copy.strings.soundOn}</h2>
+    const panel = document.querySelector("#settings");
+    if (!panel.classList.contains("hidden")) {
+      closeSettings();
+      return;
+    }
+    closeModal();
+    panel.classList.remove("hidden");
+    panel.innerHTML = `<h2>${copy.strings.soundOn}</h2>
       <p><button class="text-btn" type="button" id="tog-sound">${soundOn ? copy.strings.soundOn : copy.strings.soundOff}</button></p>
       <p><label>SFX <input id="sfx-vol" type="range" min="0" max="100" value="80" /></label></p>
       <p><label>Music <input id="music-vol" type="range" min="0" max="100" value="55" /></label></p>
-      <button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
+      <button class="img-btn" type="button" data-close aria-label="${copy.strings.close}"><img class="idle" alt="" src="${MANIFEST.ui.close.idle}" /></button>`;
     const save = () => audio.setLevels({
-      sfx: Number(ui.modal.querySelector("#sfx-vol").value) / 100,
-      musicLevel: Number(ui.modal.querySelector("#music-vol").value) / 100,
+      sfx: Number(panel.querySelector("#sfx-vol").value) / 100,
+      musicLevel: Number(panel.querySelector("#music-vol").value) / 100,
     });
-    ui.modal.querySelector("#sfx-vol")?.addEventListener("input", save);
-    ui.modal.querySelector("#music-vol")?.addEventListener("input", save);
-    ui.modal.querySelector("#tog-sound")?.addEventListener("click", () => {
+    panel.querySelector("#sfx-vol")?.addEventListener("input", save);
+    panel.querySelector("#music-vol")?.addEventListener("input", save);
+    panel.querySelector("#tog-sound")?.addEventListener("click", () => {
       soundOn = !soundOn;
       audio.setLevels({ sound: soundOn });
       renderMeters();
+      panel.querySelector("#tog-sound").textContent = soundOn ? copy.strings.soundOn : copy.strings.soundOff;
     });
+    panel.querySelector("[data-close]")?.addEventListener("click", closeSettings);
   });
   ui.replayPlay.addEventListener("click", async () => {
     if (spinning) return;
     spinning = true;
-    ui.replayPlay.disabled = true;
+    ui.replayControls.classList.add("playing");
     const data = session.replayData;
     const amount = Number(params.get("amount") || 0);
     await settle({
@@ -633,7 +649,7 @@ function bind() {
       state: data.state || [],
     });
     spinning = false;
-    ui.replayPlay.disabled = false;
+    ui.replayControls.classList.remove("playing");
     ui.replayPlay.textContent = copy.strings.playAgain;
   });
   window.addEventListener("keydown", (event) => {

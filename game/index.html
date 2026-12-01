@@ -12,13 +12,21 @@
       <header class="topbar">
         <img class="logo" alt="LE GOATY" src="assets/art-v5/logo/logo_le_goaty_400.webp" />
         <div class="actions">
-          <button id="turbo" class="img-btn" type="button" aria-pressed="false" aria-label="Fast play">
-            <img class="off" alt="" src="assets/art-v5/ui/buttons/turbo_off_idle.webp" />
-            <img class="on" alt="" src="assets/art-v5/ui/buttons/turbo_on_idle.webp" />
+          <button id="turbo" class="img-btn toggle" type="button" aria-pressed="false" aria-label="Fast play">
+            <img class="off idle" alt="" src="assets/art-v5/ui/buttons/turbo_off_idle.webp" />
+            <img class="off hover" alt="" src="assets/art-v5/ui/buttons/turbo_off_hover.webp" />
+            <img class="off pressed" alt="" src="assets/art-v5/ui/buttons/turbo_off_pressed.webp" />
+            <img class="on idle" alt="" src="assets/art-v5/ui/buttons/turbo_on_idle.webp" />
+            <img class="on hover" alt="" src="assets/art-v5/ui/buttons/turbo_on_hover.webp" />
+            <img class="on pressed" alt="" src="assets/art-v5/ui/buttons/turbo_on_pressed.webp" />
           </button>
-          <button id="sound" class="img-btn" type="button" aria-pressed="true" aria-label="Sound">
-            <img class="on" alt="" src="assets/art-v5/ui/buttons/sound_on_idle.webp" />
-            <img class="off" alt="" src="assets/art-v5/ui/buttons/sound_off_idle.webp" />
+          <button id="sound" class="img-btn toggle" type="button" aria-pressed="true" aria-label="Sound">
+            <img class="on idle" alt="" src="assets/art-v5/ui/buttons/sound_on_idle.webp" />
+            <img class="on hover" alt="" src="assets/art-v5/ui/buttons/sound_on_hover.webp" />
+            <img class="on pressed" alt="" src="assets/art-v5/ui/buttons/sound_on_pressed.webp" />
+            <img class="off idle" alt="" src="assets/art-v5/ui/buttons/sound_off_idle.webp" />
+            <img class="off hover" alt="" src="assets/art-v5/ui/buttons/sound_off_hover.webp" />
+            <img class="off pressed" alt="" src="assets/art-v5/ui/buttons/sound_off_pressed.webp" />
           </button>
           <button id="info" class="img-btn" type="button" aria-label="Game info">
             <img class="idle" alt="" src="assets/art-v5/ui/buttons/info_idle.webp" />
@@ -50,9 +58,7 @@
         <canvas class="fx" id="fx"></canvas>
         <div class="banner" id="banner"></div>
         <div class="veil hidden" id="veil"></div>
-        <div class="replay-controls hidden" id="replay-controls">
-          <button id="replay-play" class="text-btn" type="button">Play</button>
-        </div>
+        <div id="settings" class="settings hidden" role="dialog" aria-label="Sound settings"></div>
       </main>
       <footer class="betbar" id="betbar">
         <div class="meter">
@@ -80,10 +86,21 @@
           </button>
         </div>
         <div class="actions" id="mode-actions">
-          <button id="ante" class="text-btn" type="button" aria-pressed="false">Ante</button>
-          <button id="auto" class="img-btn" type="button" aria-pressed="false" aria-label="Automatic play">
-            <img class="off" alt="" src="assets/art-v5/ui/buttons/autoplay_off_idle.webp" />
-            <img class="on" alt="" src="assets/art-v5/ui/buttons/autoplay_on_idle.webp" />
+          <button id="ante" class="img-btn toggle" type="button" aria-pressed="false" aria-label="Ante">
+            <img class="off idle" alt="" src="assets/art-v5/ui/buttons/ante_off_idle.webp" />
+            <img class="off hover" alt="" src="assets/art-v5/ui/buttons/ante_off_hover.webp" />
+            <img class="off pressed" alt="" src="assets/art-v5/ui/buttons/ante_off_pressed.webp" />
+            <img class="on idle" alt="" src="assets/art-v5/ui/buttons/ante_on_idle.webp" />
+            <img class="on hover" alt="" src="assets/art-v5/ui/buttons/ante_on_hover.webp" />
+            <img class="on pressed" alt="" src="assets/art-v5/ui/buttons/ante_on_pressed.webp" />
+          </button>
+          <button id="auto" class="img-btn toggle" type="button" aria-pressed="false" aria-label="Automatic play">
+            <img class="off idle" alt="" src="assets/art-v5/ui/buttons/autoplay_off_idle.webp" />
+            <img class="off hover" alt="" src="assets/art-v5/ui/buttons/autoplay_off_hover.webp" />
+            <img class="off pressed" alt="" src="assets/art-v5/ui/buttons/autoplay_off_pressed.webp" />
+            <img class="on idle" alt="" src="assets/art-v5/ui/buttons/autoplay_on_idle.webp" />
+            <img class="on hover" alt="" src="assets/art-v5/ui/buttons/autoplay_on_hover.webp" />
+            <img class="on pressed" alt="" src="assets/art-v5/ui/buttons/autoplay_on_pressed.webp" />
           </button>
           <button id="heist" class="img-btn buy" type="button" aria-label="Heist">
             <img class="idle" alt="" src="assets/art-v5/ui/buttons/buy_bonus_idle.webp" />
@@ -97,9 +114,16 @@
             <img class="pressed" alt="" src="assets/art-v5/ui/buttons/menu_pressed.webp" />
           </button>
         </div>
+        <div class="replay-controls hidden" id="replay-controls">
+          <button id="replay-play" class="text-btn" type="button">Play</button>
+        </div>
         <button id="spin" class="img-btn spin" type="button" aria-label="Spin">
-          <img class="go" alt="" src="assets/art-v5/ui/buttons/spin_idle.webp" />
-          <img class="stop" alt="" src="assets/art-v5/ui/buttons/spin_stop_idle.webp" />
+          <img class="go idle" alt="" src="assets/art-v5/ui/buttons/spin_idle.webp" />
+          <img class="go hover" alt="" src="assets/art-v5/ui/buttons/spin_hover.webp" />
+          <img class="go pressed" alt="" src="assets/art-v5/ui/buttons/spin_pressed.webp" />
+          <img class="stop idle" alt="" src="assets/art-v5/ui/buttons/spin_stop_idle.webp" />
+          <img class="stop hover" alt="" src="assets/art-v5/ui/buttons/spin_stop_hover.webp" />
+          <img class="stop pressed" alt="" src="assets/art-v5/ui/buttons/spin_stop_pressed.webp" />
         </button>
       </footer>
     </div>
