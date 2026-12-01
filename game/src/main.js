@@ -473,6 +473,15 @@ function displayWin(eventAmount) {
   return (eventAmount / 100) * wagered;
 }
 
+const OPENING_BOARD = [
+  ["H1", "L2", "S", "L4", "C1"],
+  ["L1", "H2", "L3", "M", "L2"],
+  ["L3", "W", "H5", "L1", "L4"],
+  ["H3", "L4", "L2", "K", "L1"],
+  ["L2", "C3", "H4", "L3", "L1"],
+  ["L4", "L1", "H1", "L2", "L3"],
+].map((column) => column.map((name) => ({ name })));
+
 function resetToBase() {
   stage.classList.remove("feature", "shake");
   setScene("base");
@@ -483,7 +492,9 @@ function resetToBase() {
   veilEl.classList.add("hidden");
   veilEl.innerHTML = "";
   stage.querySelectorAll(".flyer").forEach((node) => node.remove());
-  paintGrid([0, 1, 2, 3, 4, 5].map(() => ["L1", "L2", "L3", "L4", "H5"].map((name) => ({ name }))), false);
+  if (shownBoard) reconcile(shownBoard);
+  ui.spin.classList.remove("stopping");
+  ui.spin.blur();
 }
 
 function restoreRound(round) {
@@ -974,7 +985,14 @@ async function boot() {
     if (typeof saved.sfx === "number") audio.setLevels({ sfx: saved.sfx, musicLevel: saved.music, sound: saved.soundOn });
   } catch { /* ignore */ }
   requestAnimationFrame(frame);
-  window.addEventListener("resize", () => reconcile());
+  const applyOrient = () => {
+    const box = document.documentElement.getBoundingClientRect();
+    document.documentElement.dataset.orient = box.height > box.width * 1.05 ? "portrait" : "landscape";
+    reconcile();
+  };
+  applyOrient();
+  if (typeof ResizeObserver === "function") new ResizeObserver(applyOrient).observe(document.documentElement);
+  window.addEventListener("resize", applyOrient);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) reconcile();
   });
@@ -1009,7 +1027,7 @@ async function boot() {
   }
   renderMeters();
   bind();
-  paintGrid([0, 1, 2, 3, 4, 5].map(() => ["L1", "L2", "L3", "L4", "H5"].map((name) => ({ name }))));
+  paintGrid(OPENING_BOARD);
   document.querySelector("#loading")?.remove();
   if (session.resume) {
     locked = true;
