@@ -44,7 +44,7 @@ Local preview: open `index.html` with `?mock=1`. A missing or invalid `rgs_url` 
 
 ## 3. Listing
 
-Tile, cover, and banner are in `launch/` (`le-goaty-tile-3x4.webp`, `le-goaty-cover-16x9.webp`, `le-goaty-banner-3x1.webp`). Paste the copy from `launch/LISTING.md`. Title: **LE GOATY**.
+Tile, cover, and banner are in `launch/`. The tile is `le-goaty-tile-3x4.webp` (1200×1600, no promo text). The cover is `le-goaty-cover-16x9.webp` (1920×1080). The banner is `le-goaty-banner-1920x1080.webp` (1920×1080, title and goat in the centre). A wide `le-goaty-banner-3x1.webp` is also there. Paste the copy from `launch/LISTING.md`. Title: **LE GOATY**.
 
 ## 4. Submit
 

@@ -41,6 +41,14 @@ const ui = {
   error: document.querySelector("#error"),
   replayControls: document.querySelector("#replay-controls"),
   replayPlay: document.querySelector("#replay-play"),
+  replayMeta: document.querySelector("#replay-meta"),
+  replayBase: document.querySelector("#replay-base"),
+  replayMode: document.querySelector("#replay-mode"),
+  replayTotal: document.querySelector("#replay-total"),
+  netMeter: document.querySelector("#net-meter"),
+  net: document.querySelector("#net"),
+  timerMeter: document.querySelector("#timer-meter"),
+  timer: document.querySelector("#timer"),
 };
 
 const HISTORY_KEY = "le-goaty-history";
@@ -54,6 +62,12 @@ let balance = 0;
 let winShown = 0;
 let wagered = 0;
 let spinning = false;
+let locked = false;
+let betOverride = null;
+let betOverrideApi = null;
+let net = 0;
+let roundStarted = 0;
+let sessionStarted = 0;
 let slam = false;
 let turbo = false;
 let soundOn = true;
@@ -72,16 +86,38 @@ function money(amount) {
 }
 
 function betAmount() {
+  if (betOverride != null) return betOverride;
   return session?.betLevels?.[betIndex] ?? 0;
 }
 
+function apiAmount() {
+  if (betOverrideApi != null) return betOverrideApi;
+  return session?.betLevelsApi?.[betIndex];
+}
+
+function selectServerAmount(apiValue) {
+  const display = fromApi(apiValue);
+  const levels = session?.betLevels || [];
+  const index = levels.findIndex((level) => Math.abs(level - display) < 1e-6);
+  if (index >= 0) {
+    betIndex = index;
+    betOverride = null;
+    betOverrideApi = null;
+    return;
+  }
+  betOverride = display;
+  betOverrideApi = Number(apiValue);
+}
+
 function renderMeters() {
-  ui.balance.textContent = money(balance);
+  ui.balance.textContent = session?.replay ? "—" : money(balance);
   ui.win.textContent = money(winShown);
-  ui.bet.textContent = money(betAmount());
+  const shown = anteOn && !session?.replay ? betAmount() * MATH.modes.ante.cost : betAmount();
+  ui.bet.textContent = money(shown);
   ui.balanceLabel.textContent = copy.strings.balance;
   ui.winLabel.textContent = copy.strings.win;
   ui.betLabel.textContent = copy.strings.bet;
+  if (ui.net) ui.net.textContent = money(net);
   ui.spin.classList.toggle("stopping", spinning);
   ui.turbo.setAttribute("aria-pressed", String(turbo));
   ui.auto?.setAttribute("aria-pressed", String(autoLeft > 0));
@@ -129,8 +165,8 @@ function paintGrid(board, dropping) {
     for (let reel = 0; reel < columns.length; reel += 1) {
       const symbol = columns[reel][row];
       const cell = document.createElement("div");
-      cell.className = "cell";
-      if (dropping) cell.classList.add("drop");
+      cell.className = dropping ? "cell drop" : "cell land";
+      cell.style.animationDelay = `${reel * 40 + row * 18}ms`;
       cell.dataset.reel = String(reel);
       cell.dataset.row = String(row);
       const level = symbol.golden || 0;
@@ -287,10 +323,19 @@ async function ceremony(level) {
   mood("idle");
 }
 
+let eventChain = Promise.resolve();
+
+function noteEvent(index) {
+  if (!session?.client?.event || session.replay || index == null) return;
+  const marker = String(index);
+  eventChain = eventChain.then(() => session.client.event(marker)).catch(() => {});
+}
+
 async function playEvents(events) {
   let feature = false;
-  for (const event of events) {
-    if (session?.client?.event && !session.replay) session.client.event(event.index).catch(() => {});
+  for (let step = 0; step < events.length; step += 1) {
+    const event = events[step];
+    noteEvent(event.index ?? step);
     switch (event.type) {
       case "reveal":
       case "tumbleBoard":
@@ -432,22 +477,43 @@ function infoHtml() {
     <button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`;
 }
 
+function pendingEvents(round) {
+  const events = round.state || [];
+  if (round.event == null || round.event === "") return { skipped: [], rest: events };
+  const marker = Number(round.event);
+  if (!Number.isFinite(marker)) return { skipped: [], rest: events };
+  const next = events.findIndex((event) => Number(event.index) > marker);
+  const start = next === -1 ? events.length : next;
+  return { skipped: events.slice(0, start), rest: events.slice(start) };
+}
+
 async function settle(round) {
   const base = fromApi(round.amount || toApi(betAmount()));
   if (base > 0) wagered = base;
+  const { skipped, rest } = pendingEvents(round);
+  const lastBoard = [...skipped].reverse().find((event) => event.board);
+  if (lastBoard) paintGrid(lastBoard.board, false);
   winShown = 0;
   renderMeters();
-  await playEvents(round.state || []);
-  if (round.payout > 0 && round.active !== false && !session.replay) {
+  await playEvents(rest);
+  const stillOpen = round.active === true || (round.active == null && Number(round.payout) > 0);
+  if (stillOpen && !session.replay) {
     const ended = await session.client.endRound();
     if (ended?.balance) balance = fromApi(ended.balance.amount);
   }
   renderMeters();
 }
 
+async function finishRoundPace() {
+  const minimum = Number(session?.jurisdiction?.minimumRoundDuration) || 0;
+  const left = minimum - (performance.now() - roundStarted);
+  if (left > 60) await wait(left);
+}
+
 async function doSpin(nextMode) {
+  if (locked) return;
   if (spinning) {
-    slam = true;
+    if (!session?.jurisdiction?.disabledSlamstop) slam = true;
     return;
   }
   if (session.replay) return;
@@ -460,11 +526,13 @@ async function doSpin(nextMode) {
   }
   spinning = true;
   slam = false;
+  roundStarted = performance.now();
   audio.unlock();
   lastFeature = false;
   wagered = betAmount();
   sessionLoss += stake;
-  const amount = session.betLevelsApi[betIndex];
+  net -= stake;
+  const amount = apiAmount();
   let played = null;
   try {
     const force = session.mock ? forceId : null;
@@ -474,14 +542,19 @@ async function doSpin(nextMode) {
     balance = fromApi(data.balance.amount);
     renderMeters();
     await settle(data.round);
+    net += winShown;
   } catch (error) {
     spinning = false;
     autoLeft = 0;
+    net += stake;
     if (error.message === "ERR_IPB") {
       openModal(`<div class="sheet"><p>${copy.strings.insufficient}</p><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
+    } else if (error.message === "ERR_GLE") {
+      openModal(`<div class="sheet"><p>${copy.strings.limit}</p><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
     } else showError(copy.strings.connectFail);
     return;
   }
+  await finishRoundPace();
   if (played) rememberRound(nextMode, stake, winShown, played.state);
   spinning = false;
   mood("idle");
@@ -661,19 +734,43 @@ function bind() {
   });
 }
 
+function showReplayCost() {
+  const data = session.replayData || {};
+  const amount = Number(params.get("amount"));
+  const cost = Number(data.costMultiplier);
+  const hasAmount = Number.isFinite(amount) && amount > 0;
+  const hasCost = Number.isFinite(cost) && cost > 0;
+  document.querySelector("#replay-base-label").textContent = copy.strings.basePlay;
+  document.querySelector("#replay-mode-label").textContent = copy.strings.modeCost;
+  document.querySelector("#replay-total-label").textContent = copy.strings.totalPlay;
+  ui.replayBase.textContent = hasAmount ? money(fromApi(amount)) : "—";
+  ui.replayMode.textContent = hasCost ? `${cost}×` : "—";
+  ui.replayTotal.textContent = hasAmount && hasCost ? money(fromApi(amount) * cost) : "—";
+  ui.replayMeta.classList.remove("hidden");
+}
+
 function applyJurisdiction() {
   const rules = session.jurisdiction || {};
   social = social || rules.socialCasino;
   document.body.classList.toggle("social", social);
   copy = createCopy(social);
+  if (rules.displayRTP === false) {
+    copy.rules = copy.rules.map((line) => line.replace(/ Return [\d.]+%\./, ""));
+  }
   if (rules.disabledTurbo) ui.turbo.classList.add("hidden");
   if (rules.disabledAutoplay) ui.auto.classList.add("hidden");
   if (rules.disabledBuyFeature) ui.heist.classList.add("hidden");
+  if (rules.displayNetPosition) ui.netMeter.classList.remove("hidden");
+  if (rules.displaySessionTimer) ui.timerMeter.classList.remove("hidden");
+  document.querySelector("#net-label").textContent = copy.strings.net;
+  document.querySelector("#timer-label").textContent = copy.strings.time;
   if (session.replay) {
     document.querySelector("#stepper").classList.add("hidden");
     document.querySelector("#mode-actions").classList.add("hidden");
     ui.spin.classList.add("hidden");
     ui.replayControls.classList.remove("hidden");
+    ui.replayPlay.textContent = copy.strings.play;
+    showReplayCost();
   }
   if (session.mock && !session.replay) {
     document.querySelector(".topbar")?.insertAdjacentHTML("afterbegin", `<span class="pill">${copy.strings.preview}</span>`);
@@ -722,16 +819,37 @@ async function boot() {
     showError(copy.strings.replayFail);
     return;
   }
-  currency = session.currency || "USD";
+  currency = session.currency || params.get("currency") || "USD";
   balance = session.balance || 0;
-  const levels = session.betLevels || [1];
-  const target = session.defaultBet || levels[0];
+  const levels = session.betLevels || [];
+  if (!session.replay && !levels.length) {
+    showError(copy.strings.connectFail);
+    return;
+  }
+  const target = session.defaultBet ?? levels[0];
   betIndex = Math.max(0, levels.findIndex((level) => Math.abs(level - target) < 1e-8));
+  if (session.resume?.amount != null) selectServerAmount(session.resume.amount);
   applyJurisdiction();
+  sessionStarted = performance.now();
+  if (session.jurisdiction?.displaySessionTimer) {
+    setInterval(() => {
+      const elapsed = Math.floor((performance.now() - sessionStarted) / 1000);
+      const minutes = Math.floor(elapsed / 60);
+      ui.timer.textContent = `${minutes}:${String(elapsed % 60).padStart(2, "0")}`;
+    }, 1000);
+  }
   renderMeters();
   bind();
   paintGrid([0, 1, 2, 3, 4, 5].map(() => ["L1", "L2", "L3", "L4", "H5"].map((name) => ({ name }))));
-  if (session.resume) await settle(session.resume);
+  if (session.resume) {
+    locked = true;
+    try {
+      await settle(session.resume);
+    } finally {
+      locked = false;
+      renderMeters();
+    }
+  }
 }
 
 boot();

@@ -124,7 +124,7 @@ function createMock(params) {
       return {
         balance: { amount: balance, currency },
         config: {
-          gameID: "copperbell-orchard",
+          gameID: "le-goaty",
           minBet: levels[0],
           maxBet: levels[levels.length - 1],
           stepBet: 10000,
@@ -153,6 +153,9 @@ function createMock(params) {
       open = null;
       return { balance: { amount: balance, currency } };
     },
+    async balance() {
+      return { balance: { amount: balance, currency } };
+    },
     async event() {
       return { ok: true };
     },
@@ -174,12 +177,11 @@ function createMock(params) {
 function createRemote(params) {
   const rgsUrl = normalizeRgsUrl(params.get("rgs_url"));
   const sessionID = params.get("sessionID") || "";
-  const language = params.get("lang") || "en";
   return {
     kind: "remote",
-    authenticate: () => post(rgsUrl, "/wallet/authenticate", { sessionID, language }),
-    play: ({ amount, mode, currency }) =>
-      post(rgsUrl, "/wallet/play", { sessionID, amount, mode, currency }),
+    authenticate: () => post(rgsUrl, "/wallet/authenticate", { sessionID }),
+    balance: () => post(rgsUrl, "/wallet/balance", { sessionID }),
+    play: ({ amount, mode }) => post(rgsUrl, "/wallet/play", { sessionID, amount, mode }),
     endRound: () => post(rgsUrl, "/wallet/end-round", { sessionID }),
     event: (eventIndex) => post(rgsUrl, "/bet/event", { sessionID, event: String(eventIndex) }),
     async replay({ game, version, mode, event }) {
@@ -235,6 +237,12 @@ export async function connect(params) {
     return { replay: true, mock: false, client, replayData: data, currency: params.get("currency") || "USD" };
   }
   const auth = await client.authenticate();
+  try {
+    const fresh = await client.balance();
+    if (fresh?.balance?.amount != null) auth.balance = fresh.balance;
+  } catch {
+    /* authenticate already returned a balance */
+  }
   return normalizeAuth(auth, client, false);
 }
 

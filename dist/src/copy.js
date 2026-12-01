@@ -11,7 +11,7 @@ function pct(rtp) {
 function modeLine(social, mode, label) {
   const info = MATH.modes[mode];
   const played = social ? "played for" : "costs";
-  return `${label} ${played} ${info.cost}×. Return ${pct(info.rtp)}. Maximum win ${MATH.maxWinX}×.`;
+  return `${label} ${played} ${info.cost}×. Maximum win ${MATH.maxWinX}×. Return ${pct(info.rtp)}.`;
 }
 
 export function createCopy(social) {
@@ -47,6 +47,12 @@ export function createCopy(social) {
     insufficient: social ? "Not enough coins for that play." : "Not enough balance for that bet.",
     connectFail: "The game server could not be reached. Check the session link and try again.",
     replayFail: "This replay could not be loaded.",
+    limit: "The limit for this session has been reached.",
+    basePlay: social ? "Play" : "Base",
+    modeCost: "Mode",
+    totalPlay: social ? "Total play" : "Total",
+    net: "Net",
+    time: "Time",
     autoTitle: social ? "Start automatic play?" : "Start autoplay?",
     autoBody: (count) =>
       social
@@ -67,30 +73,35 @@ export function createCopy(social) {
     deeper: "The vault goes deeper",
     disclaimer: DISCLAIMER,
     uiGuide: [
-      `${spin} starts one round.`,
-      `${bet} steps through every amount offered for this session.`,
-      `${auto} asks before it repeats plays.`,
-      "Fast play shortens the tumbles. A second press stops the round early.",
-      "Sound keeps music and effects apart.",
+      `${spin} starts one round. A second press stops the round early when that is allowed.`,
+      `${bet} opens every amount offered for this session. Minus and plus move one step at a time.`,
+      `${auto} asks how many rounds to repeat, and for a loss limit and a win limit, before it starts.`,
+      "Ante is a switch. While it is on, each round is played for 1.25× and clovers land more often.",
+      `${feature} lists Normal, Super and Epic, each with its amount, and starts only after that choice.`,
+      "Fast play shortens the tumbles.",
+      "Sound opens music and effects. Turning sound off silences both, including a heist and a win banner.",
+      "Info opens these rules. History shows recent rounds on this device.",
       "The space bar starts a round when no panel is open.",
     ],
   };
 
   const rules = [
     "LE GOATY is a 6-reel, 5-row cluster game. Five or more matching symbols touching by a side tumble away, and new symbols fall in.",
-    "The Goat is wild and joins any cluster except clovers, coins, bells and the loot sack.",
-    "Copper, silver and gold coins show a value. The loot sack gathers every coin on the grid.",
-    "Heist bells multiply that tumble. In a heist the meter grows when a bell rings.",
-    "Winning cells can turn golden and stick. In Super and Epic they stay for the whole heist and can rise through three glow levels.",
-    "Three Alpine Clovers open a Normal heist, four open Super, five open Epic. Some three-clover heists reveal a deeper vault.",
-    "Epic begins with golden cells already on the grid. Every heist waits for Start and ends on Collect.",
+    "The Goat is wild and joins any cluster except clovers, coins, bells and the loot sack. The Goat, clovers, coins, bells and the loot sack have no cluster win of their own.",
+    "Cluster wins for the other symbols are listed below for groups of 5, 8 and 12.",
+    "Bronze coins show 0.10×, 0.20× or 0.40×. Silver coins show 0.40×, 0.50× or 1.00×. Gold coins show 1.00× or 2.00×. The loot sack gathers every coin on the grid.",
+    "A cowbell multiplies that tumble, from 2× up to 10×. In a heist the meter can rise when a bell rings, up to 3× in Normal, 4× in Super and the deeper vault, and 5× in Epic. A golden cell above the first glow can raise that further, up to 15×.",
+    "Winning cells can turn golden. In Super and Epic they stay for the whole heist and can rise through three glow levels.",
+    "Three Horseshoe Clovers win 0.50× and open a Normal heist of 8 tumbles. Four win 2.00× and open Super, also 8 tumbles. Five win 5.00× and open Epic, 10 tumbles, with golden cells already lit.",
+    "About 8 in 100 three-clover heists open a deeper vault, add 2 tumbles, and keep golden cells from that moment.",
+    "Three or more Horseshoe Clovers during a heist add 2 tumbles. A heist stops at 14 tumbles. Every heist waits for Start and ends on Collect.",
     `The maximum win in every mode is ${MATH.maxWinX}× the base play amount. Further wins in that round are not added.`,
     modeLine(social, "base", "Base"),
     modeLine(social, "ante", "Ante"),
     modeLine(social, "bonus", "Heist"),
     modeLine(social, "super", "Super"),
     modeLine(social, "epic", "Epic"),
-    "Nothing on the grid carries into the next round.",
+    "Nothing on the grid carries into the next round. There is no jackpot and no second chance after the round ends.",
     "Displayed wins follow the result sent by the server.",
   ];
 
