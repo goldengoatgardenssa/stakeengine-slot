@@ -60,7 +60,7 @@ The 51 guideline rows on [the submission checklist](https://studio.engine.io/doc
 | 22 | Rules: RTP, max win, pays, feature, mode cost, disclaimer | Met | Info panel. Disclaimer is the 2026 Engine template from [general disclaimer](https://studio.engine.io/docs/approval-guidelines/general-disclaimer) |
 | 23 | Visible bet bar, fast play, autoplay confirmation, sound, space bar | Met | Footer bet bar is always in the layout. Fast play shortens spins. Autoplay and Lantern ask first |
 | 24 | Mobile and short popout, no page scroll, no double-tap zoom | Met | `100dvh` grid, `touch-action: manipulation` |
-| 25 | Original art and audio, no Engine loader or sample pack | Met | Vector symbols and synthesized sound in the game. Lobby paintings are original to this theme; prompts are in `launch/ART_PROMPTS.md` |
+| 25 | Original art and audio, no Engine loader or sample pack | Met | Original alpine-heist symbols in `game/assets/art-le-goaty` (base, glow, highlight). Synthesized sound. No Engine loader or sample pack |
 | 26 | Tile 3:4 and cover 16:9, bright, no promo text | Met | `launch/tile-background.png`, `launch/tile-foreground.png`, `launch/cover-1920x1080.jpg` |
 | 27 | Banner ≥ 1920×1080, tagline ≤ 400, description ≤ 2000 | Met | `launch/banner-1920x1080.jpg`, `launch/LISTING.md` |
 | 28 | Stateless: no jackpot, gamble, or carry-over | Met | Each round is one book |
@@ -69,7 +69,7 @@ The 51 guideline rows on [the submission checklist](https://studio.engine.io/doc
 
 ## What changed for the rating
 
-The 3.7/9 review named low-quality assets (twice), poor animations (twice), performance, and a bet bar that could not be seen. The new front keeps the bet bar in a cream band with a 44px minimum control size. Reels move on `transform` only. Each symbol has its own idle cycle and its own win motion. The book is animated by the client; the client does not invent the win.
+The 3.7/9 review named low-quality assets (twice), poor animations (twice), performance, and a bet bar that could not be seen. The front keeps the bet bar in view, with a 44px minimum control size, in landscape and portrait. Reels are continuous strips: spin, anticipation, landing bounce and tumble all use `transform` only. Each symbol has base, glow and highlight layers, plus idle, land and win motion. Scatter opens a heist with a Start scene, retriggers and a Collect outro. Normal, Super and Epic are the buys. The book is animated by the client; the client does not invent the win.
 
 ## Owner steps
 

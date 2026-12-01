@@ -1,4 +1,23 @@
-import { MANIFEST } from "./manifest.js";
+const ART = {
+  W: "W",
+  S: "S",
+  C1: "C1",
+  C2: "C2",
+  C3: "C3",
+  M: "M",
+  K: "K",
+  H1: "H1",
+  H2: "H2",
+  H3: "H3",
+  H4: "H4",
+  H5: "H5",
+  L1: "L1",
+  L2: "L2",
+  L3: "L3",
+  L4: "L4",
+};
+
+const LAYER_ROOT = "assets/art-le-goaty/symbols/layers";
 
 const INK = "#1a120e";
 const CREAM = "#f4e7cf";
@@ -75,10 +94,13 @@ export function mascotMarkup() {
   </svg>`;
 }
 
-export function symbolMarkup(cell) {
+export function symbolMarkup(cell, options = {}) {
   const id = cell.name || cell.id;
-  const art = MANIFEST.useArt ? `<img alt="" src="${MANIFEST.symbols[id]}" />` : "";
+  const file = ART[id];
   const coin = cell.coin ? `<em class="coin-value">${(cell.coin / 100).toFixed(1)}</em>` : "";
   const bell = cell.bell ? `<em class="bell-value">${cell.bell}×</em>` : "";
-  return `<div class="sym sym-${id}">${art}${DRAWINGS[id] || ""}<i class="dust"></i>${coin}${bell}</div>`;
+  const layers = file
+    ? `${options.motion ? "" : `<img class="ly glow" alt="" src="${LAYER_ROOT}/${file}_glow.webp" />`}<img class="ly base" alt="" src="${LAYER_ROOT}/${file}_base.webp" />${options.motion ? "" : `<img class="ly hi" alt="" src="${LAYER_ROOT}/${file}_highlight.webp" />`}`
+    : "";
+  return `<div class="sym sym-${id}" data-sym="${id}">${layers}${DRAWINGS[id] || ""}<i class="dust"></i>${coin}${bell}</div>`;
 }

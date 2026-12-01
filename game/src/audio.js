@@ -72,6 +72,8 @@ export function createAudio() {
         localStorage.setItem("le-goaty-audio", JSON.stringify({ sfx: sfxVol, music: musicVol, soundOn: !muted }));
       } catch { /* ignore */ }
     },
+    anticipate() { sting([392, 494, 587], "sine", 0.045); },
+    reelStop() { sting([210, 160], "square", 0.025); },
     land() { sting([320], "square", 0.03); },
     coin() { sting([660, 880], "sine", 0.04); },
     sack() { sting([196, 262, 392], "triangle", 0.05); },

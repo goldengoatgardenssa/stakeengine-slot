@@ -1,3 +1,5 @@
+# Older base-game sketch. LE GOATY release books are built with
+# `node game/math/simulate.mjs` and published from ../publish.
 import gzip
 import json
 import os

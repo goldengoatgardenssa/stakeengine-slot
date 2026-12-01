@@ -55,6 +55,11 @@ export function createCopy(social) {
     featureTitle: social ? "Get a heist?" : "Open a heist?",
     featureIntro: (tier, spins) => `${tier}\n${spins} free tumbles`,
     featureOutro: "The sack is full",
+    heistCards: [
+      { mode: "bonus", title: "Normal", blurb: "Eight free tumbles." },
+      { mode: "super", title: "Super", blurb: "Golden cells stay for the whole heist." },
+      { mode: "epic", title: "Epic", blurb: "Ten free tumbles. Golden cells start lit." },
+    ],
     freespins: "Free tumbles",
     meter: "Heist meter",
     nice: "Nice",
