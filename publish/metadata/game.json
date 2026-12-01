@@ -1,9 +1,9 @@
 {
   "gameId": "copperbell-orchard",
-  "gameName": "Copperbell Orchard",
+  "gameName": "LE GOATY",
   "providerId": "goldengoatgardenssa",
   "version": "1.0.0",
-  "supportedModes": ["base", "lantern"],
-  "maxWinX": 5000,
-  "description": "A 5x3, 20-line orchard slot. Lanterns open a bloom-multiplier free-spin watch. Two modes, both priced to 96.3% return."
+  "supportedModes": ["base", "ante", "bonus", "super", "epic"],
+  "maxWinX": 10000,
+  "description": "LE GOATY, the Copperbell Orchard game: a 6x5 cluster heist. Clovers open free tumbles. Maximum win 10,000x."
 }

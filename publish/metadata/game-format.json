@@ -1,9 +1,8 @@
 {
   "formatVersion": "1.0",
-  "reels": 5,
-  "rows": 3,
-  "lines": 20,
-  "directions": ["left-to-right"],
+  "reels": 6,
+  "rows": 5,
+  "evaluation": "cluster",
   "symbols": {
     "wild": ["W"],
     "scatter": ["S"],
