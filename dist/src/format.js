@@ -42,8 +42,9 @@ function neededDecimals(value, minimum) {
   return digits;
 }
 
-export function formatMoney(amount, currency = "USD") {
-  const meta = CURRENCIES[currency] || { symbol: currency, decimals: 2, symbolAfter: true };
+export function formatMoney(amount, currency = "USD", social = false) {
+  const code = social && currency !== "XGC" ? "XSC" : currency;
+  const meta = CURRENCIES[code] || { symbol: code, decimals: 2, symbolAfter: true };
   const sign = amount < 0 ? "-" : "";
   const decimals = neededDecimals(amount, meta.decimals);
   const body = Math.abs(amount).toLocaleString("en-US", {

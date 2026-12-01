@@ -28,6 +28,8 @@ test("money formats fiat, yen, and social coins", () => {
   assert.equal(formatMoney(10, "MXN"), "MX$10.00");
   assert.equal(formatMoney(10, "USDT"), "10.00 USDT");
   assert.equal(formatMoney(10, "BTC"), "10.000000 BTC");
+  assert.equal(formatMoney(10, "USD", true).includes("$"), false);
+  assert.equal(formatMoney(10, "USD", true).includes("SC"), true);
   assert.equal(formatMoney(10, "XSC").includes("$"), false);
   assert.equal(formatMoney(10, "XGC").includes("$"), false);
 });

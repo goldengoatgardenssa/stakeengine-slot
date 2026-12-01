@@ -62,7 +62,9 @@ async function post(rgsUrl, pathname, body) {
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const failure = new Error(data?.code || data?.error || "request");
+    const failure = new Error(data?.message || data?.code || data?.error || "request");
+    failure.code = data?.code || data?.error || "";
+    failure.status = response.status;
     failure.payload = data;
     throw failure;
   }
@@ -90,6 +92,20 @@ function createMock(params) {
   const currency = params.get("currency") || (social ? "XSC" : "USD");
   let balance = 1_000 * API_AMOUNT;
   let open = null;
+  const STORE = "le-goaty-mock-round";
+  function readOpen() {
+    try {
+      if (typeof sessionStorage === "undefined") return null;
+      return JSON.parse(sessionStorage.getItem(STORE) || "null");
+    } catch { return null; }
+  }
+  function writeOpen() {
+    try {
+      if (typeof sessionStorage === "undefined") return;
+      if (open) sessionStorage.setItem(STORE, JSON.stringify(open));
+      else sessionStorage.removeItem(STORE);
+    } catch { /* ignore */ }
+  }
   const levels = MOCK_LEVELS;
 
   async function load() {
@@ -121,6 +137,7 @@ function createMock(params) {
     kind: "mock",
     async authenticate() {
       await load();
+      open = open || readOpen();
       return {
         balance: { amount: balance, currency },
         config: {
@@ -146,18 +163,29 @@ function createMock(params) {
       balance -= debit;
       const round = roundFromBook(picked.book, amount, mode, picked.cost);
       open = round.active ? round : null;
+      writeOpen();
       return { balance: { amount: balance, currency }, round };
     },
     async endRound() {
+      if (!open) {
+        const failure = new Error("player does not have active round");
+        failure.status = 400;
+        throw failure;
+      }
       if (open?.payout) balance += open.payout;
       open = null;
+      writeOpen();
       return { balance: { amount: balance, currency } };
     },
     async balance() {
       return { balance: { amount: balance, currency } };
     },
-    async event() {
-      return { ok: true };
+    async event(eventIndex) {
+      if (open) {
+        open.event = String(eventIndex);
+        writeOpen();
+      }
+      return { event: String(eventIndex) };
     },
     async replay({ mode, event }) {
       await load();

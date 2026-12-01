@@ -43,16 +43,16 @@ export const MANIFEST = {
   },
   ui: {
     cards: {
-      bonus: `${ROOT}/ui/bonus_buy/card_normal.webp`,
-      super: `${ROOT}/ui/bonus_buy/card_super.webp`,
-      epic: `${ROOT}/ui/bonus_buy/card_epic.webp`,
+      bonus: "assets/ui-premium/card_normal.webp",
+      super: "assets/ui-premium/card_super.webp",
+      epic: "assets/ui-premium/card_epic.webp",
     },
     banners: {
-      nice: `${ROOT}/ui/win/banner_nice.webp`,
-      big: `${ROOT}/ui/win/banner_big.webp`,
-      mega: `${ROOT}/ui/win/banner_mega.webp`,
-      epic: `${ROOT}/ui/win/banner_epic.webp`,
-      legendary: `${ROOT}/ui/win/banner_legendary.webp`,
+      nice: "assets/ui-premium/banner_win.webp",
+      big: "assets/ui-premium/banner_win.webp",
+      mega: "assets/ui-premium/banner_win.webp",
+      epic: "assets/ui-premium/banner_win.webp",
+      legendary: "assets/ui-premium/banner_win.webp",
     },
     sunbursts: {
       nice: `${ROOT}/ui/win/sunburst_nice.webp`,
@@ -62,12 +62,18 @@ export const MANIFEST = {
       legendary: `${ROOT}/ui/win/sunburst_legendary.webp`,
     },
     panels: {
-      intro: `${ROOT}/ui/panels/fs_intro.webp`,
-      outro: `${ROOT}/ui/panels/fs_outro.webp`,
-      pause: `${ROOT}/ui/panels/bonus_pause.webp`,
-      collect: `${ROOT}/ui/panels/collect_total.webp`,
+      intro: "assets/ui-premium/panel_intro.webp",
+      outro: "assets/ui-premium/panel_collect.webp",
+      pause: "assets/ui-premium/panel_intro.webp",
+      collect: "assets/ui-premium/panel_collect.webp",
     },
-    close: states("close"),
+    heading: "assets/ui-premium/heading.webp",
+    loading: "assets/ui-premium/loading.webp",
+    close: {
+      idle: "assets/ui-premium/close_idle.webp",
+      hover: "assets/ui-premium/close_hover.webp",
+      pressed: "assets/ui-premium/close_pressed.webp",
+    },
   },
   particles: {
     coin: `${ROOT}/ui/particles/coin_face.webp`,

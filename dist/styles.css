@@ -1,3 +1,21 @@
+@font-face {
+  font-family: Cinzel;
+  src: url("assets/fonts/Cinzel.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Sans";
+  src: url("assets/fonts/LiberationSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Liberation Sans";
+  src: url("assets/fonts/LiberationSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
 :root {
   --ink: #1a120e;
   --paper: #f3e6cf;
@@ -8,7 +26,7 @@
   --berry: #8a3450;
   --snow: #f7f1e4;
   color: var(--snow);
-  font-family: Palatino, "Iowan Old Style", Georgia, serif;
+  font-family: "Liberation Sans", Palatino, Georgia, sans-serif;
   background: #071512;
 }
 * { box-sizing: border-box; }
@@ -255,9 +273,9 @@ button { font: inherit; cursor: pointer; }
 .img-btn.spin.stopping:hover img.stop.hover { display: block; }
 .img-btn.spin.stopping:active img { display: none; }
 .img-btn.spin.stopping:active img.stop.pressed { display: block; }
-.img-btn .social-label { display: none; }
+.img-btn .heist-label { display: none; }
 body.social #heist img { display: none !important; }
-body.social #heist .social-label {
+body.social #heist .heist-label {
   display: inline-grid; place-items: center; min-width: 88px; min-height: 52px;
   background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; font-weight: 800;
 }
@@ -330,7 +348,8 @@ body.social #heist .social-label {
 .win-scene .sun { position: absolute; left: 50%; top: 46%; width: 140%; transform: translate(-50%, -50%); animation: spin 10s linear infinite; }
 .win-scene .banner { position: relative; width: 100%; }
 .win-scene .roll { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); font-size: clamp(22px, 4vw, 40px); }
-.panel img { width: min(92vw, 820px); height: auto; display: block; }
+.panel { position: relative; width: min(92vw, 680px); max-height: none; height: auto; }
+.panel img { width: 100%; max-width: 100%; max-height: 62dvh; height: auto; object-fit: contain; display: block; }
 .panel .panel-amount, .panel .fs-count {
   position: absolute; left: 50%; color: #fff6e6; font-size: clamp(22px, 4vw, 42px);
   text-shadow: 0 3px 0 #1a120e;
@@ -383,4 +402,68 @@ body.social #heist .social-label {
   .betbar { grid-template-columns: auto auto auto auto auto; }
   .actions, .stepper { flex-wrap: nowrap; }
   .logo { height: 22px; }
+}
+
+.loading {
+  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
+  background: #071018;
+}
+.loading img { width: min(100%, 960px); height: 100%; object-fit: cover; }
+.loading b {
+  position: absolute; font-family: Cinzel, Georgia, serif; color: #fff6e6;
+  font-size: clamp(28px, 5vw, 64px); letter-spacing: 0.12em; text-shadow: 0 4px 0 #1a120e;
+}
+body.blocked #app { pointer-events: none; }
+.error { z-index: 50; }
+.error-card, .book { text-align: left; }
+.book-banner { width: 100%; height: 72px; object-fit: cover; border-radius: 12px; display: block; }
+.book h2, .error-card h1, .settings h2, .win-title {
+  font-family: Cinzel, Georgia, serif; letter-spacing: 0.06em; margin: 8px 0;
+}
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.tabs button {
+  border: 2px solid var(--ink); background: #efe0c4; color: var(--ink);
+  border-radius: 999px; padding: 6px 10px; font-weight: 800;
+}
+.tabs button.on { background: #1a120e; color: #fff6e6; }
+.pay-row, .feature-card {
+  display: grid; grid-template-columns: 42px 1fr repeat(3, auto); gap: 6px; align-items: center;
+  margin: 4px 0; font-size: 14px;
+}
+.pay-row img, .feature-card img { width: 42px; height: 42px; object-fit: contain; }
+.feature-card { grid-template-columns: 72px 1fr; }
+.feature-card p { margin: 2px 0 0; }
+.pay-row.head { opacity: 0.7; font-size: 12px; }
+.art-card img { max-height: min(34dvh, 280px); object-fit: contain; width: 100%; background: #1a120e; border-radius: 12px; }
+.art-card .tier { font-family: Cinzel, Georgia, serif; letter-spacing: 0.08em; }
+.panel-kicker, .panel-cta, .win-title {
+  position: absolute; left: 8%; right: 8%; text-align: center; color: #fff6e6;
+  font-family: Cinzel, Georgia, serif; text-shadow: 0 3px 0 #1a120e;
+}
+.panel-kicker { top: 12%; font-size: clamp(18px, 3vw, 34px); }
+.panel-cta { bottom: 8%; font-size: clamp(16px, 2.4vw, 28px); }
+.win-title { top: 18%; font-size: clamp(28px, 5vw, 64px); }
+.settings label img, .close-row img { height: 28px; width: auto; vertical-align: middle; }
+.close-row { display: inline-flex; align-items: center; gap: 8px; }
+.error-actions { display: flex; gap: 8px; }
+.disclaimer { font-size: 13px; }
+.sheet, .book { max-height: 78dvh; overflow: auto; }
+body.social .meter strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) {
+  .logo { height: 28px; }
+  .topbar, .betbar { padding: 4px 6px; gap: 4px; }
+  .img-btn img { height: 32px; }
+  .img-btn.spin img { height: 48px; }
+  .actions { max-width: 140px; flex-wrap: wrap; justify-content: center; }
+  .meter strong { font-size: 14px; }
+  .meter small { font-size: 9px; letter-spacing: 0.04em; }
+  .frame-wrap { padding: 52px 4px 4px; }
+  .mascot { width: 56px; top: 4px; }
+  .book, .sheet, .settings { padding: 10px; }
+  .tabs button { font-size: 12px; padding: 5px 8px; }
+  .pay-row, .feature-card { font-size: 12px; gap: 4px; }
+  .pay-row img { width: 28px; height: 28px; }
+  .feature-card { grid-template-columns: 48px 1fr; }
+  .feature-card img { width: 48px; height: 48px; }
+  .cards { grid-template-columns: 1fr; }
 }

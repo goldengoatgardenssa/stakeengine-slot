@@ -274,6 +274,7 @@ function frame() {
 }
 
 async function countTo(target) {
+  audio.count?.();
   const start = winShown;
   const began = performance.now();
   const duration = slam || reduce ? 40 : 500;
@@ -328,7 +329,7 @@ async function ceremony(level) {
   const banner = MANIFEST.ui.banners[level];
   const sun = MANIFEST.ui.sunbursts[level];
   veilEl.classList.remove("hidden");
-  veilEl.innerHTML = `<div class="win-scene" data-tier="${level}"><img class="sun" alt="" src="${sun}" /><img class="banner" alt="${label}" src="${banner}" /><strong class="roll">${money(winShown)}</strong></div>`;
+  veilEl.innerHTML = `<div class="win-scene" data-tier="${level}"><img class="sun" alt="" src="${sun}" /><img class="banner" alt="" src="${banner}" /><b class="win-title">${label}</b><strong class="roll">${money(winShown)}</strong></div>`;
   await new Promise((resolve) => {
     const done = () => resolve();
     veilEl.addEventListener("pointerdown", done, { once: true });
@@ -353,7 +354,6 @@ async function playEvents(events, token = roundToken) {
   for (let step = 0; step < events.length; step += 1) {
     if (token !== roundToken) return feature;
     const event = events[step];
-    noteEvent(event.index ?? step);
     switch (event.type) {
       case "reveal":
       case "tumbleBoard":
@@ -388,6 +388,7 @@ async function playEvents(events, token = roundToken) {
         break;
       }
       case "goldenSet":
+        audio.gold?.();
         for (const cell of event.cells || []) {
           const node = cellEl(cell.reel, cell.row);
           if (!node) continue;
@@ -417,7 +418,7 @@ async function playEvents(events, token = roundToken) {
       case "bonusReveal":
         mood("wink");
         setScene("super");
-        await waitGate(`<button class="panel pause" type="button" data-go><img alt="${copy.strings.deeper}" src="${MANIFEST.ui.panels.pause}" /></button>`);
+        await waitGate(`<button class="panel pause" type="button" data-go aria-label="${copy.strings.deeper}"><img alt="" src="${MANIFEST.ui.panels.pause}" /><span class="panel-kicker">${copy.strings.deeper}</span></button>`);
         break;
       case "freeSpinTrigger":
         feature = true;
@@ -427,7 +428,7 @@ async function playEvents(events, token = roundToken) {
         audio.setTheme("bonus");
         audio.feature();
         mood("hero");
-        await waitGate(`<button class="panel intro" type="button" data-go><img alt="" src="${MANIFEST.ui.panels.intro}" /><b class="fs-count">${event.totalFs}</b></button>`);
+        await waitGate(`<button class="panel intro" type="button" data-go aria-label="${copy.strings.startHeist}"><img alt="" src="${MANIFEST.ui.panels.intro}" /><span class="panel-kicker">${copy.strings.freespins}</span><b class="fs-count">${event.totalFs}</b><span class="panel-cta">${copy.strings.startHeist}</span></button>`);
         break;
       case "freeSpinRetrigger":
         hudEl.insertAdjacentHTML("beforeend", `<span>+${event.added}</span>`);
@@ -436,30 +437,73 @@ async function playEvents(events, token = roundToken) {
       case "updateFreeSpin":
         hudEl.innerHTML = `<span>${copy.strings.freespins} ${event.amount}/${event.total}</span><span>${copy.strings.meter} ${event.meter}×</span>`;
         break;
-      case "freeSpinEnd":
-        await countTo((event.amount / 100) * wagered);
+      case "freeSpinEnd": {
+        const amount = displayWin(event.amount);
+        await countTo(amount);
         if (event.winLevel) await ceremony(event.winLevel);
         mood("toss");
-        await waitGate(`<button class="panel collect" type="button" data-go><img alt="${copy.strings.collect}" src="${MANIFEST.ui.panels.collect}" /><b class="panel-amount">${money(winShown)}</b></button>`);
+        audio.collect?.();
+        await waitGate(`<button class="panel collect" type="button" data-go aria-label="${copy.strings.collect}"><img alt="" src="${MANIFEST.ui.panels.collect}" /><b class="panel-amount">${money(amount)}</b><span class="panel-cta">${copy.strings.collect}</span></button>`);
         stage.classList.remove("feature");
         setScene("base");
         audio.setTheme("base");
         mood("idle");
         break;
+      }
       case "wincap":
         await ceremony("legendary");
         break;
       case "finalWin":
-        await countTo((event.amount / 100) * wagered);
+        await countTo(displayWin(event.amount));
         if (!feature && event.winLevel) await ceremony(event.winLevel);
         if (!feature) hudEl.replaceChildren();
         break;
       default:
         console.warn("unhandled event", event.type);
     }
+    noteEvent(event.index ?? step);
   }
-  if (token === roundToken) reconcile();
   return feature;
+}
+
+let roundPayout = null;
+
+function displayWin(eventAmount) {
+  if (roundPayout != null) return roundPayout;
+  return (eventAmount / 100) * wagered;
+}
+
+function resetToBase() {
+  stage.classList.remove("feature", "shake");
+  setScene("base");
+  audio.setTheme("base");
+  mood("idle");
+  hudEl.replaceChildren();
+  winShown = 0;
+  veilEl.classList.add("hidden");
+  veilEl.innerHTML = "";
+  stage.querySelectorAll(".flyer").forEach((node) => node.remove());
+  paintGrid([0, 1, 2, 3, 4, 5].map(() => ["L1", "L2", "L3", "L4", "H5"].map((name) => ({ name }))), false);
+}
+
+function restoreRound(round) {
+  if (!round) return;
+  if (round.amount != null) selectServerAmount(round.amount);
+  anteOn = String(round.mode || "").toLowerCase() === "ante";
+}
+
+function errorText(error) {
+  return `${error?.message || ""} ${error?.payload?.message || ""} ${error?.payload?.error || ""}`.toLowerCase();
+}
+
+function hasActiveRound(error) {
+  const text = errorText(error);
+  return text.includes("active round") && !text.includes("does not");
+}
+
+function roundClosed(error) {
+  const text = errorText(error);
+  return text.includes("does not have active") || text.includes("no active round");
 }
 
 function closeSettings() {
@@ -480,19 +524,6 @@ function closeModal() {
   ui.modal.innerHTML = "";
 }
 
-function infoHtml() {
-  const rows = Object.entries(MATH.paytable)
-    .map(([id, pays]) => `<tr><td>${copy.symbols[id].name}</td><td>${(pays[5] / 100).toFixed(2)}×</td><td>${(pays[8] / 100).toFixed(2)}×</td><td>${(pays[12] / 100).toFixed(2)}×</td></tr>`)
-    .join("");
-  return `<div class="sheet"><h2>${copy.strings.gameName}</h2><p>${copy.strings.tagline}</p>
-    <h3>${copy.strings.rules}</h3>${copy.rules.map((rule) => `<p>${rule}</p>`).join("")}
-    <h3>${copy.strings.table}</h3>
-    <table><thead><tr><th>Symbol</th><th>5</th><th>8</th><th>12</th></tr></thead><tbody>${rows}</tbody></table>
-    ${copy.strings.uiGuide.map((line) => `<p>${line}</p>`).join("")}
-    <p>${copy.strings.disclaimer}</p>
-    <button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`;
-}
-
 function pendingEvents(round) {
   const events = round.state || [];
   if (round.event == null || round.event === "") return { skipped: [], rest: events };
@@ -506,17 +537,25 @@ function pendingEvents(round) {
 async function settle(round, token = roundToken) {
   const base = fromApi(round.amount || toApi(betAmount()));
   if (base > 0) wagered = base;
+  roundPayout = round.payout != null ? fromApi(round.payout) : null;
   const { skipped, rest } = pendingEvents(round);
   const lastBoard = [...skipped].reverse().find((event) => event.board);
   if (lastBoard) paintGrid(lastBoard.board, false);
   winShown = 0;
   renderMeters();
   await playEvents(rest, token);
-  const stillOpen = round.active === true || (round.active == null && Number(round.payout) > 0);
-  if (stillOpen && !session.replay) {
-    const ended = await session.client.endRound();
-    if (ended?.balance) balance = fromApi(ended.balance.amount);
+  if (round.active === true && !session.replay) {
+    try {
+      const ended = await session.client.endRound();
+      if (ended?.balance) balance = fromApi(ended.balance.amount);
+    } catch (error) {
+      if (roundClosed(error) && session.client.balance) {
+        const fresh = await session.client.balance().catch(() => null);
+        if (fresh?.balance) balance = fromApi(fresh.balance.amount);
+      }
+    }
   }
+  if (token === roundToken) resetToBase();
   renderMeters();
 }
 
@@ -545,6 +584,7 @@ async function doSpin(nextMode) {
   slam = false;
   roundStarted = performance.now();
   audio.unlock();
+  audio.spin?.();
   lastFeature = false;
   wagered = betAmount();
   sessionLoss += stake;
@@ -561,11 +601,24 @@ async function doSpin(nextMode) {
     await settle(data.round, token);
     net += winShown;
   } catch (error) {
+    if (hasActiveRound(error)) {
+      try {
+        const auth = await session.client.authenticate();
+        if (auth?.round?.active) {
+          if (auth.balance) balance = fromApi(auth.balance.amount);
+          restoreRound(auth.round);
+          await settle(auth.round, token);
+          spinning = false;
+          renderMeters();
+          return;
+        }
+      } catch { /* fall through to the connection message */ }
+    }
     spinning = false;
     renderMeters();
     autoLeft = 0;
     net += stake;
-    if (error.message === "ERR_IPB") {
+    if (error.message === "ERR_IPB" || error.code === "ERR_IPB") {
       openModal(`<div class="sheet"><p>${copy.strings.insufficient}</p><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
     } else if (error.message === "ERR_GLE") {
       openModal(`<div class="sheet"><p>${copy.strings.limit}</p><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
@@ -598,18 +651,80 @@ function rememberRound(modeName, bet, win, events) {
 }
 
 function showError(message) {
+  document.querySelector("#loading")?.remove();
+  document.body.classList.add("blocked");
   ui.error.classList.remove("hidden");
-  ui.error.innerHTML = `<div><h1>${copy.strings.gameName}</h1><p>${message}</p></div>`;
+  ui.error.innerHTML = `<div class="sheet error-card" role="alertdialog" aria-labelledby="error-title">
+    <img class="book-banner" alt="" src="${MANIFEST.ui.heading}" />
+    <h1 id="error-title">${copy.strings.connectTitle}</h1>
+    <p>${message}</p>
+    <div class="error-actions">
+      <button class="text-btn" type="button" data-retry>${copy.strings.retry}</button>
+      <button class="text-btn" type="button" data-dismiss>${copy.strings.close}</button>
+    </div>
+  </div>`;
+  ui.error.querySelector("[data-retry]")?.addEventListener("click", () => location.reload());
+  ui.error.querySelector("[data-dismiss]")?.addEventListener("click", () => ui.error.classList.add("hidden"));
 }
 
+const MODE_LABEL = { base: "Base", ante: "Ante", bonus: "Heist", super: "Super Heist", epic: "Epic Heist" };
+
 function heistHtml() {
-  const card = (mode, blurb) => `<button class="art-card" type="button" data-mode="${mode}">
-    <img alt="" src="${MANIFEST.ui.cards[mode]}" /><b>${MATH.modes[mode].cost}×</b><span>${blurb}</span></button>`;
-  return `<div class="sheet"><h2>${copy.strings.featureTitle}</h2><div class="cards">
-    ${card("bonus", "Eight free tumbles.")}
-    ${card("super", "Golden cells stay for the heist.")}
-    ${card("epic", "Starts with golden cells already lit.")}
+  const card = (mode, title, blurb) => {
+    const price = money(betAmount() * MATH.modes[mode].cost);
+    return `<button class="art-card" type="button" data-mode="${mode}">
+      <img alt="${title}" src="${MANIFEST.ui.cards[mode]}" />
+      <b class="tier">${title}</b>
+      <b class="price">${price}</b>
+      <span>${blurb}</span>
+    </button>`;
+  };
+  return `<div class="sheet book"><img class="book-banner" alt="" src="${MANIFEST.ui.heading}" /><h2>${copy.strings.featureTitle}</h2><div class="cards">
+    ${card("bonus", "Normal", "Eight free tumbles.")}
+    ${card("super", "Super", "Golden cells stay for the heist.")}
+    ${card("epic", "Epic", "Starts with golden cells already lit.")}
     </div><button class="text-btn" type="button" data-cancel>${copy.strings.cancel}</button></div>`;
+}
+
+function infoHtml() {
+  const s = copy.strings;
+  const payHead = `<div class="pay-row head"><span></span><span>${s.tabPay}</span><b>5</b><b>8</b><b>12</b></div>`;
+  const pay = Object.entries(MATH.paytable).map(([id, pays]) => `<div class="pay-row"><img alt="" src="assets/art-v5/symbols/${id}.webp" /><span>${copy.symbols[id].name}</span><b>${(pays[5] / 100).toFixed(2)}×</b><b>${(pays[8] / 100).toFixed(2)}×</b><b>${(pays[12] / 100).toFixed(2)}×</b></div>`).join("");
+  const scatter = `<div class="pay-row"><img alt="" src="assets/art-v5/symbols/S.webp" /><span>${copy.symbols.S.name}</span><b>0.50×</b><b>2.00×</b><b>5.00×</b></div>`;
+  const feature = (src, title, text) => `<article class="feature-card"><img alt="" src="${src}" /><div><b>${title}</b><p>${text}</p></div></article>`;
+  const heist = (mode, title, text) => `<article class="feature-card"><img alt="" src="${MANIFEST.ui.cards[mode]}" /><div><b>${title}</b><p>${MATH.modes[mode].cost}×. ${text}</p></div></article>`;
+  return `<div class="sheet book">
+    <img class="book-banner" alt="" src="${MANIFEST.ui.heading}" />
+    <h2>${s.gameName}</h2>
+    <div class="tabs">
+      <button type="button" data-tab="pay" class="on">${s.tabPay}</button>
+      <button type="button" data-tab="features">${s.tabFeatures}</button>
+      <button type="button" data-tab="heists">${s.tabHeists}</button>
+      <button type="button" data-tab="modes">${s.tabModes}</button>
+      <button type="button" data-tab="rules">${s.tabRules}</button>
+    </div>
+    <section data-page="pay">${payHead}${pay}${scatter}</section>
+    <section class="hidden" data-page="features">
+      ${feature("assets/art-v5/symbols/W.webp", copy.symbols.W.name, "Joins any cluster except clovers, coins, bells and the sack.")}
+      ${feature("assets/art-v5/symbols/C3.webp", "Coins", "Bronze, silver and gold show a value.")}
+      ${feature("assets/art-v5/symbols/K.webp", copy.symbols.K.name, "Gathers every coin on the grid.")}
+      ${feature("assets/art-v5/symbols/M.webp", copy.symbols.M.name, "Multiplies that tumble, up to 15× with golden glow.")}
+      ${feature("assets/art-v5/symbols/golden_square_L2.webp", "Golden cells", "Winning cells glow. Super and Epic keep them.")}
+    </section>
+    <section class="hidden" data-page="heists">
+      ${heist("bonus", "Normal", "8 free tumbles. About 8 in 100 open a deeper vault.")}
+      ${heist("super", "Super Heist", "8 free tumbles. Golden cells stay.")}
+      ${heist("epic", "Epic Heist", "10 free tumbles, golden cells already lit.")}
+    </section>
+    <section class="hidden" data-page="modes">${copy.rules.filter((line) => line.includes("RTP") || line.includes("Maximum") || line.startsWith("Base ") || line.startsWith("Ante ") || line.startsWith("Heist ") || line.startsWith("Super") || line.startsWith("Epic")).map((line) => `<p>${line}</p>`).join("")}</section>
+    <section class="hidden" data-page="rules">
+      <p><b>Base RTP 96.40%. Ante RTP 96.38%. Heist RTP 96.19%. Super Heist RTP 96.35%. Epic Heist RTP 96.31%.</b></p>
+      <p><b>Maximum win 10,000× in every mode.</b></p>
+      <p class="disclaimer">${s.disclaimer}</p>
+      ${copy.rules.filter((line) => !line.includes("RTP") && !line.startsWith("Maximum win")).map((line) => `<p>${line}</p>`).join("")}
+    </section>
+    <button class="text-btn" type="button" data-cancel>${s.close}</button>
+  </div>`;
 }
 
 function bind() {
@@ -626,7 +741,16 @@ function bind() {
     turbo = !turbo;
     renderMeters();
   });
-  ui.info.addEventListener("click", () => openModal(infoHtml()));
+  ui.info.addEventListener("click", () => {
+    audio.click?.();
+    openModal(infoHtml());
+    ui.modal.querySelectorAll("[data-tab]").forEach((button) => {
+      button.addEventListener("click", () => {
+        ui.modal.querySelectorAll("[data-tab]").forEach((tab) => tab.classList.toggle("on", tab === button));
+        ui.modal.querySelectorAll("[data-page]").forEach((page) => page.classList.toggle("hidden", page.dataset.page !== button.dataset.tab));
+      });
+    });
+  });
   ui.ante.addEventListener("click", () => {
     anteOn = !anteOn;
     renderMeters();
@@ -645,8 +769,8 @@ function bind() {
         <button class="text-btn" type="button" data-n="100">100</button>
       </div>
       <p><label><input id="stop-feature" type="checkbox" checked /> Stop on feature</label></p>
-      <p><label>Loss limit <input id="loss-limit" type="number" min="0" value="0" /></label>
-      <label>Win limit <input id="win-limit" type="number" min="0" value="0" /></label></p>
+      <p><label>${copy.strings.lossLabel} <input id="loss-limit" type="number" min="0" value="0" /></label>
+      <label>${copy.strings.winLimit} <input id="win-limit" type="number" min="0" value="0" /></label></p>
       <button class="text-btn" type="button" data-cancel>${copy.strings.cancel}</button></div>`);
     ui.modal.querySelectorAll("[data-n]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -666,6 +790,7 @@ function bind() {
     ui.modal.querySelectorAll("[data-mode]").forEach((button) => {
       button.addEventListener("click", () => {
         const next = button.dataset.mode;
+        audio.confirm?.();
         closeModal();
         doSpin(next);
       });
@@ -674,7 +799,7 @@ function bind() {
   ui.history.addEventListener("click", () => {
     const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
     const rows = list.length
-      ? list.map((item, index) => `<button class="text-btn" type="button" data-hist="${index}">${new Date(item.t).toLocaleTimeString()} ${item.mode} ${money(item.bet)} → ${money(item.win)}</button>`).join("")
+      ? list.map((item, index) => `<button class="text-btn" type="button" data-hist="${index}">${new Date(item.t).toLocaleTimeString()} ${MODE_LABEL[item.mode] || item.mode} ${money(item.bet)} → ${money(item.win)}</button>`).join("")
       : "<p>No rounds yet.</p>";
     openModal(`<div class="sheet"><h2>History</h2><div class="gridbets">${rows}</div><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
     ui.modal.querySelectorAll("[data-hist]").forEach((button) => {
@@ -712,11 +837,11 @@ function bind() {
     }
     closeModal();
     panel.classList.remove("hidden");
-    panel.innerHTML = `<h2>${copy.strings.soundOn}</h2>
+    panel.innerHTML = `<h2 id="sound-heading">${soundOn ? copy.strings.soundOn : copy.strings.soundOff}</h2>
       <p><button class="text-btn" type="button" id="tog-sound">${soundOn ? copy.strings.soundOn : copy.strings.soundOff}</button></p>
-      <p><label>SFX <input id="sfx-vol" type="range" min="0" max="100" value="80" /></label></p>
-      <p><label>Music <input id="music-vol" type="range" min="0" max="100" value="55" /></label></p>
-      <button class="img-btn" type="button" data-close aria-label="${copy.strings.close}"><img class="idle" alt="" src="${MANIFEST.ui.close.idle}" /></button>`;
+      <p><label><img alt="" src="assets/ui-premium/sound_on_idle.webp" /> SFX <input id="sfx-vol" type="range" min="0" max="100" value="${Math.round(80)}" /></label></p>
+      <p><label><img alt="" src="assets/ui-premium/sound_off_idle.webp" /> Music <input id="music-vol" type="range" min="0" max="100" value="55" /></label></p>
+      <button class="text-btn close-row" type="button" data-close aria-label="${copy.strings.close}"><img alt="" src="${MANIFEST.ui.close.idle}" /><span>${copy.strings.close}</span></button>`;
     const save = () => audio.setLevels({
       sfx: Number(panel.querySelector("#sfx-vol").value) / 100,
       musicLevel: Number(panel.querySelector("#music-vol").value) / 100,
@@ -727,7 +852,9 @@ function bind() {
       soundOn = !soundOn;
       audio.setLevels({ sound: soundOn });
       renderMeters();
-      panel.querySelector("#tog-sound").textContent = soundOn ? copy.strings.soundOn : copy.strings.soundOff;
+      const label = soundOn ? copy.strings.soundOn : copy.strings.soundOff;
+      panel.querySelector("#tog-sound").textContent = label;
+      panel.querySelector("#sound-heading").textContent = label;
     });
     panel.querySelector("[data-close]")?.addEventListener("click", closeSettings);
   });
@@ -788,6 +915,9 @@ function applyJurisdiction() {
   if (rules.displaySessionTimer) ui.timerMeter.classList.remove("hidden");
   document.querySelector("#net-label").textContent = copy.strings.net;
   document.querySelector("#timer-label").textContent = copy.strings.time;
+  ui.heist?.setAttribute("aria-label", copy.strings.buyHeist);
+  const heistLabel = document.querySelector("#heist .heist-label");
+  if (heistLabel) heistLabel.textContent = copy.strings.buyHeist;
   if (session.replay) {
     document.querySelector("#stepper").classList.add("hidden");
     document.querySelector("#mode-actions").classList.add("hidden");
@@ -856,7 +986,7 @@ async function boot() {
   }
   const target = session.defaultBet ?? levels[0];
   betIndex = Math.max(0, levels.findIndex((level) => Math.abs(level - target) < 1e-8));
-  if (session.resume?.amount != null) selectServerAmount(session.resume.amount);
+  if (session.resume) restoreRound(session.resume);
   applyJurisdiction();
   sessionStarted = performance.now();
   if (session.jurisdiction?.displaySessionTimer) {
@@ -869,6 +999,7 @@ async function boot() {
   renderMeters();
   bind();
   paintGrid([0, 1, 2, 3, 4, 5].map(() => ["L1", "L2", "L3", "L4", "H5"].map((name) => ({ name }))));
+  document.querySelector("#loading")?.remove();
   if (session.resume) {
     locked = true;
     try {

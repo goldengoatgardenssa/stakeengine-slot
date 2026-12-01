@@ -5,33 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <meta name="theme-color" content="#10241f" />
     <title>LE GOATY</title>
+    <link rel="icon" href="./favicon.ico" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://rgsd.engine.io https://rgs.engine.io https://*.engine.io; img-src 'self' data:; media-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'self'; object-src 'none'" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <div id="loading" class="loading">
+      <img alt="" src="assets/ui-premium/loading.webp" />
+      <b>LE GOATY</b>
+    </div>
     <div id="app">
       <header class="topbar">
         <img class="logo" alt="LE GOATY" src="assets/art-v5/logo/logo_le_goaty_400.webp" />
         <div class="actions">
           <button id="turbo" class="img-btn toggle" type="button" aria-pressed="false" aria-label="Fast play">
-            <img class="off idle" alt="" src="assets/art-v5/ui/buttons/turbo_off_idle.webp" />
-            <img class="off hover" alt="" src="assets/art-v5/ui/buttons/turbo_off_hover.webp" />
-            <img class="off pressed" alt="" src="assets/art-v5/ui/buttons/turbo_off_pressed.webp" />
-            <img class="on idle" alt="" src="assets/art-v5/ui/buttons/turbo_on_idle.webp" />
-            <img class="on hover" alt="" src="assets/art-v5/ui/buttons/turbo_on_hover.webp" />
-            <img class="on pressed" alt="" src="assets/art-v5/ui/buttons/turbo_on_pressed.webp" />
+            <img class="off idle" alt="" src="assets/ui-premium/turbo_off_idle.webp" />
+            <img class="off hover" alt="" src="assets/ui-premium/turbo_off_hover.webp" />
+            <img class="off pressed" alt="" src="assets/ui-premium/turbo_off_pressed.webp" />
+            <img class="on idle" alt="" src="assets/ui-premium/turbo_on_idle.webp" />
+            <img class="on hover" alt="" src="assets/ui-premium/turbo_on_hover.webp" />
+            <img class="on pressed" alt="" src="assets/ui-premium/turbo_on_pressed.webp" />
           </button>
           <button id="sound" class="img-btn toggle" type="button" aria-pressed="true" aria-label="Sound">
-            <img class="on idle" alt="" src="assets/art-v5/ui/buttons/sound_on_idle.webp" />
-            <img class="on hover" alt="" src="assets/art-v5/ui/buttons/sound_on_hover.webp" />
-            <img class="on pressed" alt="" src="assets/art-v5/ui/buttons/sound_on_pressed.webp" />
-            <img class="off idle" alt="" src="assets/art-v5/ui/buttons/sound_off_idle.webp" />
-            <img class="off hover" alt="" src="assets/art-v5/ui/buttons/sound_off_hover.webp" />
-            <img class="off pressed" alt="" src="assets/art-v5/ui/buttons/sound_off_pressed.webp" />
+            <img class="on idle" alt="" src="assets/ui-premium/sound_on_idle.webp" />
+            <img class="on hover" alt="" src="assets/ui-premium/sound_on_hover.webp" />
+            <img class="on pressed" alt="" src="assets/ui-premium/sound_on_pressed.webp" />
+            <img class="off idle" alt="" src="assets/ui-premium/sound_off_idle.webp" />
+            <img class="off hover" alt="" src="assets/ui-premium/sound_off_hover.webp" />
+            <img class="off pressed" alt="" src="assets/ui-premium/sound_off_pressed.webp" />
           </button>
           <button id="info" class="img-btn" type="button" aria-label="Game info">
-            <img class="idle" alt="" src="assets/art-v5/ui/buttons/info_idle.webp" />
-            <img class="hover" alt="" src="assets/art-v5/ui/buttons/info_hover.webp" />
-            <img class="pressed" alt="" src="assets/art-v5/ui/buttons/info_pressed.webp" />
+            <img class="idle" alt="" src="assets/ui-premium/info_idle.webp" />
+            <img class="hover" alt="" src="assets/ui-premium/info_hover.webp" />
+            <img class="pressed" alt="" src="assets/ui-premium/info_pressed.webp" />
           </button>
         </div>
       </header>
@@ -71,47 +77,47 @@
         </div>
         <div class="stepper" id="stepper">
           <button id="bet-dec" class="img-btn" type="button" aria-label="Decrease">
-            <img class="idle" alt="" src="assets/art-v5/ui/buttons/bet_minus_idle.webp" />
-            <img class="hover" alt="" src="assets/art-v5/ui/buttons/bet_minus_hover.webp" />
-            <img class="pressed" alt="" src="assets/art-v5/ui/buttons/bet_minus_pressed.webp" />
+            <img class="idle" alt="" src="assets/ui-premium/bet_minus_idle.webp" />
+            <img class="hover" alt="" src="assets/ui-premium/bet_minus_hover.webp" />
+            <img class="pressed" alt="" src="assets/ui-premium/bet_minus_pressed.webp" />
           </button>
           <div class="meter">
             <small id="bet-label">Bet</small>
             <strong id="bet">—</strong>
           </div>
           <button id="bet-inc" class="img-btn" type="button" aria-label="Increase">
-            <img class="idle" alt="" src="assets/art-v5/ui/buttons/bet_plus_idle.webp" />
-            <img class="hover" alt="" src="assets/art-v5/ui/buttons/bet_plus_hover.webp" />
-            <img class="pressed" alt="" src="assets/art-v5/ui/buttons/bet_plus_pressed.webp" />
+            <img class="idle" alt="" src="assets/ui-premium/bet_plus_idle.webp" />
+            <img class="hover" alt="" src="assets/ui-premium/bet_plus_hover.webp" />
+            <img class="pressed" alt="" src="assets/ui-premium/bet_plus_pressed.webp" />
           </button>
         </div>
         <div class="actions" id="mode-actions">
           <button id="ante" class="img-btn toggle" type="button" aria-pressed="false" aria-label="Ante">
-            <img class="off idle" alt="" src="assets/art-v5/ui/buttons/ante_off_idle.webp" />
-            <img class="off hover" alt="" src="assets/art-v5/ui/buttons/ante_off_hover.webp" />
-            <img class="off pressed" alt="" src="assets/art-v5/ui/buttons/ante_off_pressed.webp" />
-            <img class="on idle" alt="" src="assets/art-v5/ui/buttons/ante_on_idle.webp" />
-            <img class="on hover" alt="" src="assets/art-v5/ui/buttons/ante_on_hover.webp" />
-            <img class="on pressed" alt="" src="assets/art-v5/ui/buttons/ante_on_pressed.webp" />
+            <img class="off idle" alt="" src="assets/ui-premium/ante_off_idle.webp" />
+            <img class="off hover" alt="" src="assets/ui-premium/ante_off_hover.webp" />
+            <img class="off pressed" alt="" src="assets/ui-premium/ante_off_pressed.webp" />
+            <img class="on idle" alt="" src="assets/ui-premium/ante_on_idle.webp" />
+            <img class="on hover" alt="" src="assets/ui-premium/ante_on_hover.webp" />
+            <img class="on pressed" alt="" src="assets/ui-premium/ante_on_pressed.webp" />
           </button>
           <button id="auto" class="img-btn toggle" type="button" aria-pressed="false" aria-label="Automatic play">
-            <img class="off idle" alt="" src="assets/art-v5/ui/buttons/autoplay_off_idle.webp" />
-            <img class="off hover" alt="" src="assets/art-v5/ui/buttons/autoplay_off_hover.webp" />
-            <img class="off pressed" alt="" src="assets/art-v5/ui/buttons/autoplay_off_pressed.webp" />
-            <img class="on idle" alt="" src="assets/art-v5/ui/buttons/autoplay_on_idle.webp" />
-            <img class="on hover" alt="" src="assets/art-v5/ui/buttons/autoplay_on_hover.webp" />
-            <img class="on pressed" alt="" src="assets/art-v5/ui/buttons/autoplay_on_pressed.webp" />
+            <img class="off idle" alt="" src="assets/ui-premium/autoplay_off_idle.webp" />
+            <img class="off hover" alt="" src="assets/ui-premium/autoplay_off_hover.webp" />
+            <img class="off pressed" alt="" src="assets/ui-premium/autoplay_off_pressed.webp" />
+            <img class="on idle" alt="" src="assets/ui-premium/autoplay_on_idle.webp" />
+            <img class="on hover" alt="" src="assets/ui-premium/autoplay_on_hover.webp" />
+            <img class="on pressed" alt="" src="assets/ui-premium/autoplay_on_pressed.webp" />
           </button>
           <button id="heist" class="img-btn buy" type="button" aria-label="Heist">
-            <img class="idle" alt="" src="assets/art-v5/ui/buttons/buy_bonus_idle.webp" />
-            <img class="hover" alt="" src="assets/art-v5/ui/buttons/buy_bonus_hover.webp" />
-            <img class="pressed" alt="" src="assets/art-v5/ui/buttons/buy_bonus_pressed.webp" />
-            <span class="social-label">Heist</span>
+            <img class="idle" alt="" src="assets/ui-premium/buy_heist_idle.webp" />
+            <img class="hover" alt="" src="assets/ui-premium/buy_heist_hover.webp" />
+            <img class="pressed" alt="" src="assets/ui-premium/buy_heist_pressed.webp" />
+            <span class="heist-label">BUY HEIST</span>
           </button>
           <button id="history" class="img-btn" type="button" aria-label="History">
-            <img class="idle" alt="" src="assets/art-v5/ui/buttons/menu_idle.webp" />
-            <img class="hover" alt="" src="assets/art-v5/ui/buttons/menu_hover.webp" />
-            <img class="pressed" alt="" src="assets/art-v5/ui/buttons/menu_pressed.webp" />
+            <img class="idle" alt="" src="assets/ui-premium/menu_idle.webp" />
+            <img class="hover" alt="" src="assets/ui-premium/menu_hover.webp" />
+            <img class="pressed" alt="" src="assets/ui-premium/menu_pressed.webp" />
           </button>
         </div>
         <div class="replay-meta hidden" id="replay-meta">
@@ -140,12 +146,12 @@
           <button id="replay-play" class="text-btn" type="button">Play</button>
         </div>
         <button id="spin" class="img-btn spin" type="button" aria-label="Spin">
-          <img class="go idle" alt="" src="assets/art-v5/ui/buttons/spin_idle.webp" />
-          <img class="go hover" alt="" src="assets/art-v5/ui/buttons/spin_hover.webp" />
-          <img class="go pressed" alt="" src="assets/art-v5/ui/buttons/spin_pressed.webp" />
-          <img class="stop idle" alt="" src="assets/art-v5/ui/buttons/spin_stop_idle.webp" />
-          <img class="stop hover" alt="" src="assets/art-v5/ui/buttons/spin_stop_hover.webp" />
-          <img class="stop pressed" alt="" src="assets/art-v5/ui/buttons/spin_stop_pressed.webp" />
+          <img class="go idle" alt="" src="assets/ui-premium/spin_idle.webp" />
+          <img class="go hover" alt="" src="assets/ui-premium/spin_hover.webp" />
+          <img class="go pressed" alt="" src="assets/ui-premium/spin_pressed.webp" />
+          <img class="stop idle" alt="" src="assets/ui-premium/spin_stop_idle.webp" />
+          <img class="stop hover" alt="" src="assets/ui-premium/spin_stop_hover.webp" />
+          <img class="stop pressed" alt="" src="assets/ui-premium/spin_stop_pressed.webp" />
         </button>
       </footer>
     </div>
