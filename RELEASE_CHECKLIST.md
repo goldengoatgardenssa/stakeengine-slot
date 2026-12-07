@@ -30,7 +30,7 @@ Checked against the Engine approval self-check at <https://stake-engine.com/docs
 | 235 | Every control is explained | Pass | Rules "Controls" lists spin, amounts, autoplay, ante, heist, fast play, sound, info, history, and the space bar |
 | 185 | Disclaimer text | Pass | Exact 2026 Engine paragraph, including "Malfunction voids all wins and plays" and "TM and © 2026 Engine." |
 | 266 | Mystery odds | Pass | The deeper vault is stated as about 8 in 100 three-clover heists, which is the math's 8% hidden upgrade |
-| 193–195 | 1024×576, 400×225, 800×450, 425×812 | Needs a person | Layout follows the iframe via ResizeObserver. Spot-checked at 1280×800 and 375×667 this pass |
+| 193–195 | 1024×576, 400×225, 800×450, 425×812 | Pass for 400×225 | A `max-height: 240px` row locks a 26px header and a 34px bet bar. Balance, bet, and spin stay readable and the 6×5 board fits. Other sizes still follow the iframe. Symbols add a unique lightness pip so suits are not told apart by hue alone. |
 | 223 | No double-tap zoom | Pass | Viewport `maximum-scale=1, user-scalable=no` and `touch-action: manipulation` |
 | 239 | `lang=en` is English | Pass | All player-facing copy is English |
 | 240 | Any other `lang` falls back to English | Pass | `resolveLang` in `game/src/copy.js`. No translation keys are shown |

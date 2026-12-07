@@ -20,6 +20,7 @@ const FILES = {
   big: "assets/audio/stinger_big.ogg",
   mega: "assets/audio/stinger_mega.ogg",
   epic: "assets/audio/stinger_epic.ogg",
+  max: "assets/audio/stinger_max.ogg",
   riser: "assets/audio/sfx_riser.ogg",
 };
 
@@ -75,7 +76,7 @@ export function createAudio() {
     fade = requestAnimationFrame(step);
   }
 
-  function play(name) {
+  function play(name, rate = 1) {
     if (muted || document.hidden) return;
     const node = pool[name];
     if (!node) return;
@@ -84,6 +85,7 @@ export function createAudio() {
     if (count >= cap) return;
     active.set(name, count + 1);
     const voice = node.cloneNode();
+    voice.playbackRate = Math.max(0.5, Math.min(2, rate));
     voice.volume = Math.max(0, Math.min(1, sfxVol));
     const release = () => active.set(name, Math.max(0, (active.get(name) || 1) - 1));
     voice.addEventListener("ended", release, { once: true });
@@ -135,11 +137,15 @@ export function createAudio() {
     meter: () => play("meter"),
     collect: () => play("collect"),
     count: () => play("count"),
+    countAt: (rate) => play("count", rate),
     confirm: () => play("confirm"),
     feature: () => play("heist"),
     riser: () => play("riser"),
     win(level) {
-      if (level === "legendary" || level === "epic") {
+      if (level === "legendary") {
+        play("max");
+        duckFor(1800);
+      } else if (level === "epic") {
         play("epic");
         duckFor(1600);
       } else if (level === "mega") {

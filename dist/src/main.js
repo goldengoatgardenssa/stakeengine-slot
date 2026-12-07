@@ -4,7 +4,7 @@ import { createAudio } from "./audio.js";
 import { connect } from "./rgs.js";
 import { MATH } from "./math-config.js";
 import { MANIFEST, detectArt } from "./manifest.js";
-import { boardWithoutGold, shouldReplaceMarkup } from "./board-fx.js";
+import { boardWithoutGold, sceneKind, shouldReplaceMarkup } from "./board-fx.js";
 import { BOARD_COLS, BOARD_ROWS, decodeBoard, goldenMarkup, symbolMarkup } from "./symbols.js";
 
 const params = new URLSearchParams(location.search);
@@ -320,17 +320,20 @@ function frame() {
 
 let countGen = 0;
 
-async function countTo(target) {
+const COUNT_RATE = { nice: 1, big: 1.06, mega: 1.16, epic: 1.28, legendary: 1.42 };
+
+async function countTo(target, level = "nice") {
   if (Math.abs((winShown || 0) - target) < 0.0005) {
     winShown = target;
     ui.win.textContent = money(winShown);
     return;
   }
   const gen = ++countGen;
-  audio.count?.();
+  const baseRate = COUNT_RATE[level] || 1;
+  audio.countAt?.(baseRate);
   const start = winShown;
   const began = performance.now();
-  const duration = slam || reduce ? 40 : turbo ? 220 : 800;
+  const duration = slam || reduce ? 40 : turbo ? 220 : level === "legendary" ? 1400 : level === "epic" ? 1100 : 800;
   let ticks = 0;
   await new Promise((resolve) => {
     let settled = false;
@@ -350,10 +353,10 @@ async function countTo(target) {
       const t = Math.min(1, (now - began) / duration);
       winShown = start + (target - start) * t;
       ui.win.textContent = money(winShown);
-      const tick = Math.floor(t * 10);
+      const tick = Math.floor(t * 12);
       if (tick !== ticks) {
         ticks = tick;
-        audio.count?.();
+        audio.countAt?.(baseRate + tick * 0.035);
       }
       if (t < 1) requestAnimationFrame(step);
       else finish();
@@ -386,34 +389,44 @@ const TIER_COPY = {
 
 const TIER_RAIN = { nice: 10, big: 18, mega: 32, epic: 46, legendary: 60, loot: 40 };
 
+function sceneHtml(level, label, pose, sun) {
+  const title = `<b class="win-title">${label}</b><strong class="roll">${money(winShown)}</strong>`;
+  const kind = sceneKind(level);
+  if (kind === "mega") {
+    return `<div class="win-scene scene-mega" data-tier="mega"><img class="vault" alt="" src="assets/art-v5/background/landscape/bg_bonus_vault.webp" /><div class="door"></div><i class="ingot a"></i><i class="ingot b"></i><i class="ingot c"></i><i class="ingot d"></i><i class="ingot e"></i><img class="goat" alt="" src="${MANIFEST.mascot.shock}" />${title}</div>`;
+  }
+  if (kind === "epic") {
+    return `<div class="win-scene scene-epic" data-tier="epic"><div class="night"></div><i class="burst a"></i><i class="burst b"></i><i class="burst c"></i><div class="loot-mountain"></div><img class="goat" alt="" src="${MANIFEST.mascot.hero}" />${title}</div>`;
+  }
+  if (kind === "max") {
+    return `<div class="win-scene scene-max" data-tier="legendary"><img class="medallion" alt="" src="assets/ui-premium/medallion.webp" /><b class="cap-plaque">10,000×</b>${title}</div>`;
+  }
+  return `<div class="win-scene scene-${level}" data-tier="${level}"><img class="sun" alt="" src="${sun}" /><img class="goat" alt="" src="${pose}" />${title}</div>`;
+}
+
 async function ceremony(level, options = {}) {
   const label = options.label || TIER_COPY[level]?.();
   if (!label) return;
   const gen = ++veilGen;
-  const loot = Boolean(options.loot);
-  const tier = loot ? "loot" : level;
-  const heavy = loot || level === "mega" || level === "epic" || level === "legendary";
+  const kind = sceneKind(level);
+  const heavy = kind !== "standard";
   if (heavy) {
-    mood(loot ? "toss" : level === "legendary" ? "hero" : "shock");
+    mood(kind === "max" ? "hero" : kind === "epic" ? "celebrate" : "shock");
     confetti();
     stage.classList.add("shake", "big-win");
   } else {
     mood("celebrate");
     stage.classList.add("big-win");
   }
-  const drops = TIER_RAIN[tier] || 12;
+  const drops = TIER_RAIN[level] || 12;
   for (let i = 0; i < Math.ceil(drops / 12); i += 1) {
     fountain();
   }
-  audio.win(loot ? "mega" : level);
-  const pose = loot
-    ? MANIFEST.mascot.toss
-    : level === "legendary"
-      ? MANIFEST.mascot.hero
-      : MANIFEST.mascot.celebrate;
+  audio.win(level);
+  const pose = MANIFEST.mascot.celebrate;
   const sun = MANIFEST.ui.sunbursts[level] || MANIFEST.ui.sunbursts.big;
   veilEl.classList.remove("hidden");
-  veilEl.innerHTML = `<div class="win-scene tier-${level} ${loot ? "loot" : ""}" data-tier="${level}"><img class="sun" alt="" src="${sun}" /><img class="goat" alt="" src="${pose}" /><b class="win-title">${label}</b><strong class="roll">${money(winShown)}</strong>${loot ? '<i class="loot-pile" aria-hidden="true"></i>' : ""}</div>`;
+  veilEl.innerHTML = sceneHtml(level, label, pose, sun);
   await new Promise((resolve) => {
     let settled = false;
     const done = () => {
@@ -428,7 +441,7 @@ async function ceremony(level, options = {}) {
   veilEl.classList.add("hidden");
   veilEl.innerHTML = "";
   stage.classList.remove("shake", "big-win");
-  if (!loot) mood("idle");
+  mood("idle");
 }
 
 let eventChain = Promise.resolve();
@@ -565,7 +578,7 @@ async function playEvents(events, token = roundToken) {
         break;
       case "freeSpinEnd": {
         const amount = displayWin(event.amount);
-        await countTo(amount);
+        await countTo(amount, event.winLevel || "nice");
         if (!cappedShown) {
           const level = event.winLevel || "nice";
           await ceremony(level, {
@@ -589,7 +602,7 @@ async function playEvents(events, token = roundToken) {
         cappedShown = true;
         break;
       case "finalWin":
-        await countTo(displayWin(event.amount));
+        await countTo(displayWin(event.amount), event.winLevel || "nice");
         if (!feature && event.winLevel) await ceremony(event.winLevel);
         if (!feature) hudEl.replaceChildren();
         break;
@@ -1169,24 +1182,24 @@ function decodeImage(src) {
 }
 
 async function preloadPanels() {
-  const critical = [MANIFEST.ui.loading, "assets/art-v5/logo/logo_le_goaty_400.webp"].filter(Boolean);
   const later = [
     ...Object.values(MANIFEST.ui.cards || {}),
     MANIFEST.ui.panels?.intro,
     MANIFEST.ui.panels?.collect,
     MANIFEST.ui.panels?.pause,
+    "assets/ui-premium/medallion.webp",
   ].filter(Boolean);
   const fill = document.querySelector("#load-fill");
-  let done = 0;
-  const total = critical.length + later.length;
-  const tick = async (src) => {
-    await decodeImage(src);
-    done += 1;
-    if (fill) fill.style.width = `${Math.round((done / total) * 100)}%`;
-  };
-  await Promise.all(critical.map(tick));
+  const painted = document.querySelector(".painted");
+  if (fill) fill.style.width = "35%";
+  if (painted?.decode) {
+    await Promise.race([
+      painted.decode().catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 900)),
+    ]);
+  }
   if (fill) fill.style.width = "100%";
-  Promise.all(later.map(tick));
+  Promise.all(later.map(decodeImage));
 }
 
 async function boot() {

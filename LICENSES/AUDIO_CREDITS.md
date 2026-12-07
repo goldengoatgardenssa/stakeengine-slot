@@ -10,6 +10,7 @@ Every track and effect under `assets/audio/` was synthesized for LE GOATY. No th
 - `music_heist.ogg` — original tenser heist loop, normalized to about -16 LUFS.
 - `sfx_*.ogg` and `stinger_*.ogg` — original layered effects for spin, land, tumble, wins, coins, the loot sack, the bell, the wild, golden cells, the heist trigger, the meter, Collect, the count-up, clicks, and confirmations.
 - `sfx_riser.ogg` — original anticipation riser with a rising tone and heartbeat thumps, normalized to about -14 LUFS.
+- `stinger_max.ogg` — original max-win stinger, a rising chord and bell, normalized to about -14 LUFS. Count-up ticks speed up with the win tier.
 
 Licence: original work produced for this game. The studio may use these files commercially in LE GOATY without attribution and without a royalty.
 

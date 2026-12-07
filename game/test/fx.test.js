@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boardWithoutGold, goldLevel, shouldReplaceMarkup } from "../src/board-fx.js";
+import { boardWithoutGold, goldLevel, sceneKind, shouldReplaceMarkup } from "../src/board-fx.js";
 import { decodeBoard } from "../src/symbols.js";
 import { mulberry32, playMode } from "../shared/engine.js";
+
+test("mega, epic, and max use different scenes", () => {
+  assert.equal(sceneKind("big"), "standard");
+  assert.equal(sceneKind("mega"), "mega");
+  assert.equal(sceneKind("epic"), "epic");
+  assert.equal(sceneKind("legendary"), "max");
+  assert.notEqual(sceneKind("mega"), sceneKind("epic"));
+  assert.notEqual(sceneKind("epic"), sceneKind("legendary"));
+});
 
 test("a gold overlay left by goldenSet is cleared when the board no longer lists it", () => {
   const marked = { name: "L1", golden: 2 };

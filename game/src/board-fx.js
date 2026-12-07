@@ -23,6 +23,13 @@ export function goldLevel(symbol) {
 }
 
 /** A reused cell must be rewritten when the gold overlay is not what the board says. */
+export function sceneKind(level) {
+  if (level === "mega") return "mega";
+  if (level === "epic") return "epic";
+  if (level === "legendary") return "max";
+  return "standard";
+}
+
 export function shouldReplaceMarkup(prevMarkup, nextMarkup, overlayCount, level) {
   if (prevMarkup !== nextMarkup) return true;
   if (!level && overlayCount > 0) return true;
