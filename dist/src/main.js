@@ -151,7 +151,7 @@ function paintGrid(board, dropping) {
         cell = document.createElement("div");
         reelsEl.append(cell);
       }
-      cell.className = dropping ? "cell drop" : "cell";
+      cell.className = dropping ? "cell drop" : "cell land";
       cell.style.animationDelay = dropping ? `${reel * 28}ms` : "";
       cell.style.transform = "";
       cell.dataset.reel = String(reel);
@@ -322,10 +322,10 @@ async function ceremony(level) {
   if (level === "mega" || level === "epic" || level === "legendary") {
     mood("shock");
     confetti();
+    stage.classList.add("shake");
   } else mood("celebrate");
   fountain();
   audio.win(level);
-  stage.classList.add("shake");
   const banner = MANIFEST.ui.banners[level];
   const sun = MANIFEST.ui.sunbursts[level];
   veilEl.classList.remove("hidden");
@@ -356,34 +356,66 @@ async function playEvents(events, token = roundToken) {
     const event = events[step];
     switch (event.type) {
       case "reveal":
-      case "tumbleBoard":
+      case "tumbleBoard": {
         clearWins();
+        const columns = decodeBoard(event.board);
+        const bells = columns.flat().filter((cell) => cell.name === "M").length;
+        const scatterHot = (event.anticipation || []).some((value) => value > 0);
+        if ((bells >= 2 || scatterHot) && !slam && !reduce) {
+          stage.classList.add("anticipate");
+          mood("anticipate");
+          audio.riser?.();
+          await wait(turbo ? 120 : 520);
+          stage.classList.remove("anticipate");
+        }
         paintGrid(event.board, event.type === "tumbleBoard");
         if (event.type === "tumbleBoard") {
           audio.tumble();
-          puff("smoke", (fx.clientWidth || 400) * 0.55, (fx.clientHeight || 400) * 0.62, 8);
+          puff("smoke", (fx.clientWidth || 400) * 0.55, (fx.clientHeight || 400) * 0.62, 10);
         } else audio.land();
-        if ((event.anticipation || []).some((value) => value > 0)) {
+        if (scatterHot) {
           mood("anticipate");
-          decodeBoard(event.board).forEach((column, reel) => {
+          columns.forEach((column, reel) => {
             if (event.anticipation[reel]) column.forEach((_, row) => cellEl(reel, row)?.classList.add("hot"));
           });
         }
-        await wait(event.type === "tumbleBoard" ? 280 : 180);
+        await wait(event.type === "tumbleBoard" ? 320 : 200);
         if (token === roundToken) reconcile(event.board);
         break;
-      case "winInfo":
+      }
+      case "winInfo": {
         highlight(event.wins);
-        mood("celebrate");
+        const hasWild = (event.wins || []).some((win) => (win.positions || []).some((pos) => cellEl(pos.reel, pos.row)?.dataset.sym === "W"));
+        if (hasWild) {
+          mood("celebrate");
+          audio.wild();
+        } else mood("celebrate");
         audio.coin();
-        await wait(320);
+        (event.wins || []).forEach((win) => {
+          (win.positions || []).forEach((pos) => {
+            const node = cellEl(pos.reel, pos.row);
+            if (!node) return;
+            const box = node.getBoundingClientRect();
+            const stageBox = stage.getBoundingClientRect();
+            puff("spark", box.left - stageBox.left + box.width / 2, box.top - stageBox.top + box.height / 2, 4);
+          });
+        });
+        await wait(360);
         break;
+      }
       case "collector": {
         audio.sack();
         const sack = cellEl(event.sack.reel, event.sack.row);
+        sack?.classList.add("sack-shake");
         const ghosts = flyCopies((event.coins || []).map((coin) => cellEl(coin.reel, coin.row)), sack);
-        await wait(420);
+        if (sack) {
+          const box = sack.getBoundingClientRect();
+          const stageBox = stage.getBoundingClientRect();
+          puff("coin", box.left - stageBox.left + box.width / 2, box.top - stageBox.top, 14);
+        }
+        await wait(460);
         ghosts.forEach((ghost) => ghost.remove());
+        sack?.classList.remove("sack-shake");
         if (token === roundToken) reconcile();
         break;
       }
@@ -789,6 +821,9 @@ function infoHtml() {
 }
 
 function bind() {
+  document.querySelector("#app")?.addEventListener("click", (event) => {
+    if (event.target.closest("button")) audio.click?.();
+  });
   ui.spin.addEventListener("click", () => doSpin(anteOn ? "ante" : "base"));
   ui.dec.addEventListener("click", () => {
     if (betIndex > 0) betIndex -= 1;
@@ -1035,8 +1070,17 @@ async function preloadPanels() {
     MANIFEST.ui.panels?.intro,
     MANIFEST.ui.panels?.collect,
     MANIFEST.ui.panels?.pause,
+    MANIFEST.ui.loading,
+    "assets/art-v5/logo/logo_le_goaty_400.webp",
   ].filter(Boolean);
-  await Promise.all(srcs.map(decodeImage));
+  const fill = document.querySelector("#load-fill");
+  let done = 0;
+  await Promise.all(srcs.map(async (src) => {
+    await decodeImage(src);
+    done += 1;
+    if (fill) fill.style.width = `${Math.round((done / srcs.length) * 100)}%`;
+  }));
+  if (fill) fill.style.width = "100%";
 }
 
 async function boot() {

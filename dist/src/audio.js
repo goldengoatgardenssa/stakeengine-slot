@@ -20,14 +20,19 @@ const FILES = {
   big: "assets/audio/stinger_big.ogg",
   mega: "assets/audio/stinger_mega.ogg",
   epic: "assets/audio/stinger_epic.ogg",
+  riser: "assets/audio/sfx_riser.ogg",
 };
+
+const VOICE_CAP = { click: 2, land: 2, coin: 3, count: 1, tumble: 1, bell: 2, default: 2 };
 
 export function createAudio() {
   let muted = false;
   let sfxVol = 0.8;
   let musicVol = 0.55;
+  let duck = 1;
   let theme = "base";
   let started = false;
+  let fade = 0;
   const music = {
     base: new Audio(FILES.musicBase),
     bonus: new Audio(FILES.musicHeist),
@@ -35,6 +40,7 @@ export function createAudio() {
   music.base.loop = true;
   music.bonus.loop = true;
   const pool = {};
+  const active = new Map();
   for (const [key, src] of Object.entries(FILES)) {
     if (key.startsWith("music")) continue;
     const audio = new Audio(src);
@@ -42,25 +48,55 @@ export function createAudio() {
     pool[key] = audio;
   }
 
+  function musicTarget(which) {
+    if (muted || !started || document.hidden) return 0;
+    const level = musicVol * duck;
+    return theme === which ? level : 0;
+  }
+
   function applyMusic() {
-    for (const track of Object.values(music)) {
-      track.volume = muted ? 0 : musicVol;
-      if (muted || document.hidden) track.pause();
-    }
-    if (muted || !started || document.hidden) return;
-    const live = theme === "bonus" ? music.bonus : music.base;
-    const other = theme === "bonus" ? music.base : music.bonus;
-    other.pause();
-    live.play().catch(() => {});
+    if (fade) cancelAnimationFrame(fade);
+    const from = { base: music.base.volume, bonus: music.bonus.volume };
+    const to = { base: musicTarget("base"), bonus: musicTarget("bonus") };
+    if (to.base > 0) music.base.play().catch(() => {});
+    if (to.bonus > 0) music.bonus.play().catch(() => {});
+    const began = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - began) / 700);
+      music.base.volume = from.base + (to.base - from.base) * t;
+      music.bonus.volume = from.bonus + (to.bonus - from.bonus) * t;
+      if (t < 1) fade = requestAnimationFrame(step);
+      else {
+        fade = 0;
+        if (to.base === 0) music.base.pause();
+        if (to.bonus === 0) music.bonus.pause();
+      }
+    };
+    fade = requestAnimationFrame(step);
   }
 
   function play(name) {
-    if (muted) return;
+    if (muted || document.hidden) return;
     const node = pool[name];
     if (!node) return;
+    const cap = VOICE_CAP[name] || VOICE_CAP.default;
+    const count = active.get(name) || 0;
+    if (count >= cap) return;
+    active.set(name, count + 1);
     const voice = node.cloneNode();
     voice.volume = Math.max(0, Math.min(1, sfxVol));
-    voice.play().catch(() => {});
+    const release = () => active.set(name, Math.max(0, (active.get(name) || 1) - 1));
+    voice.addEventListener("ended", release, { once: true });
+    voice.play().catch(release);
+  }
+
+  function duckFor(ms) {
+    duck = 0.28;
+    applyMusic();
+    setTimeout(() => {
+      duck = 1;
+      applyMusic();
+    }, ms);
   }
 
   document.addEventListener("visibilitychange", applyMusic);
@@ -101,11 +137,18 @@ export function createAudio() {
     count: () => play("count"),
     confirm: () => play("confirm"),
     feature: () => play("heist"),
+    riser: () => play("riser"),
     win(level) {
-      if (level === "legendary" || level === "epic") play("epic");
-      else if (level === "mega") play("mega");
-      else if (level === "big") play("big");
-      else if (level === "nice") play("win");
+      if (level === "legendary" || level === "epic") {
+        play("epic");
+        duckFor(1600);
+      } else if (level === "mega") {
+        play("mega");
+        duckFor(1200);
+      } else if (level === "big") {
+        play("big");
+        duckFor(900);
+      } else if (level === "nice") play("win");
       else play("winBig");
     },
   };

@@ -351,9 +351,12 @@ body.social #heist .heist-label {
 .win-scene { width: min(92vw, 760px); animation: banner-in 0.45s cubic-bezier(.2, .8, .2, 1) both; }
 .panel { animation: banner-in 0.4s ease both; }
 .mascot img, .win-scene { will-change: transform; }
-.win-scene .sun { position: absolute; left: 50%; top: 46%; width: 140%; transform: translate(-50%, -50%); animation: spin 10s linear infinite; }
-.win-scene .banner { position: relative; width: 100%; }
-.win-scene .roll { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); font-size: clamp(22px, 4vw, 40px); }
+.win-scene .sun { position: absolute; left: 50%; top: 46%; width: 140%; transform: translate(-50%, -50%); animation: spin 10s linear infinite; z-index: 0; }
+.win-scene .banner { position: relative; width: 100%; z-index: 0; }
+.win-scene .roll {
+  position: absolute; left: 50%; top: 58%; transform: translateX(-50%);
+  font-size: clamp(22px, 4vw, 40px); color: #fff6e6; text-shadow: 0 3px 0 #1a120e; z-index: 2;
+}
 .panel { position: relative; width: min(92vw, 680px); max-height: none; height: auto; }
 .panel img { width: 100%; max-width: 100%; max-height: 62dvh; height: auto; object-fit: contain; display: block; }
 .panel .panel-amount, .panel .fs-count {
@@ -414,11 +417,33 @@ html[data-orient="portrait"] {
   position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
   background: #071018;
 }
-.loading img { width: min(100%, 960px); height: 100%; object-fit: cover; }
+.loading .load-art { width: 100%; height: 100%; object-fit: cover; }
 .loading b {
   position: absolute; font-family: Cinzel, Georgia, serif; color: #fff6e6;
   font-size: clamp(28px, 5vw, 64px); letter-spacing: 0.12em; text-shadow: 0 4px 0 #1a120e;
 }
+.loading .load-logo {
+  position: absolute; top: 12%; height: 72px; width: auto; z-index: 2;
+  animation: bob 1.6s ease-in-out infinite;
+}
+.load-bar {
+  position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%);
+  width: min(280px, 60%); height: 10px; border: 2px solid #e2c16a; border-radius: 999px;
+  overflow: hidden; background: #1a100a;
+}
+.load-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8a5a20, #f6de9a); }
+.stage.anticipate .reels { animation: heartbeat 0.42s ease-in-out 2; }
+.cell.win {
+  box-shadow: 0 0 0 3px #f0d48a, 0 0 18px rgba(240, 212, 138, 0.85);
+  z-index: 2;
+}
+.cell.land .sym { animation: land 0.26s ease; }
+.gold-overlay { animation: shimmer 1.15s ease-in-out infinite; }
+.sack-shake { animation: recoil 0.45s ease; }
+.mascot.hero img, .mascot.toss img { animation: hop 0.7s ease; }
+.mascot.wink img { animation: bob 0.8s ease-in-out infinite; }
+.stage.feature .scene { animation: banner-in 0.55s ease; }
+@keyframes heartbeat { 50% { transform: scale(1.035); } }
 body.blocked #app { pointer-events: none; }
 .error { z-index: 50; }
 .error-card, .book { text-align: left; }
@@ -462,7 +487,12 @@ body.blocked #app { pointer-events: none; }
 }
 .panel-kicker { top: 12%; font-size: clamp(18px, 3vw, 34px); }
 .panel-cta { bottom: 8%; font-size: clamp(16px, 2.4vw, 28px); }
-.win-title { top: 18%; font-size: clamp(28px, 5vw, 64px); }
+.win-title, .win-scene .roll {
+  z-index: 3; color: #fff6e6; background: rgba(26, 16, 8, 0.78);
+  border: 3px solid #e2c16a; border-radius: 14px; padding: 2px 16px;
+  width: max-content; left: 50%; right: auto; transform: translateX(-50%);
+}
+.win-title { top: 40%; font-size: clamp(28px, 5vw, 64px); }
 .settings label img, .close-row img { height: 28px; width: auto; vertical-align: middle; }
 .close-row { display: inline-flex; align-items: center; gap: 8px; }
 .error-actions { display: flex; gap: 8px; }
