@@ -45,7 +45,7 @@ Zip the **contents** of `game/` so `index.html` is at the root of the zip. Do no
 In Media, create the tile. The editor wants layers, not a flattened poster.
 
 - Background: `launch/tile-background.png` (alpine village, no words). The 408×546 export is `launch/tile-408x546.png`.
-- Foreground: `launch/tile-foreground.png`. This cutout is from the earlier set. Check it on the new background in the tile editor and replace it if it no longer sits cleanly.
+- Foreground: `launch/tile-foreground.png`. This is the same gentleman goat as the in-game mascot, on a transparent ground, so the lobby tile matches the loading screen.
 - Cover, 16:9: `launch/cover-1920x1080.jpg`, exported in the editor at 640×360 (`launch/cover-640x360.jpg`). No words on the image.
 - Profile banner: `launch/banner-1920x1080.jpg`. The goat is near the centre so a crop still shows it.
 - Tagline and description: `launch/LISTING.md`. Tagline is under 400 characters. Description is under 2,000.
