@@ -81,6 +81,7 @@ export function createCopy(social) {
     epic: "Epic win",
     legendary: "Legendary",
     max: "Max win",
+    vaultLoot: "Vault loot",
     preview: "Local preview",
     deeper: "The vault goes deeper",
     disclaimer: DISCLAIMER,
@@ -134,6 +135,12 @@ function collectText(value, out) {
   else if (typeof value === "function") out.push(value("EPIC", 8));
   else if (Array.isArray(value)) value.forEach((item) => collectText(item, out));
   else if (value && typeof value === "object") Object.values(value).forEach((item) => collectText(item, out));
+}
+
+/** English is the only shipped language. Any other code falls back to it. */
+export function resolveLang(code) {
+  const lang = String(code || "en").toLowerCase();
+  return lang === "en" || lang.startsWith("en-") ? "en" : "en";
 }
 
 export function findRestricted(copy) {

@@ -23,7 +23,7 @@ const FILES = {
   riser: "assets/audio/sfx_riser.ogg",
 };
 
-const VOICE_CAP = { click: 2, land: 2, coin: 3, count: 1, tumble: 1, bell: 2, default: 2 };
+const VOICE_CAP = { click: 2, land: 2, coin: 3, count: 3, tumble: 1, bell: 2, default: 2 };
 
 export function createAudio() {
   let muted = false;

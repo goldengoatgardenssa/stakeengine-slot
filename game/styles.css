@@ -1,20 +1,37 @@
 @font-face {
   font-family: Cinzel;
   src: url("assets/fonts/Cinzel.ttf") format("truetype");
-  font-weight: 700;
-  font-display: swap;
+  font-weight: 400 900;
+  font-display: optional;
+  size-adjust: 100%;
+}
+@font-face {
+  font-family: "Cinzel Fallback";
+  src: local("Georgia");
+  size-adjust: 92%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
 }
 @font-face {
   font-family: "Liberation Sans";
   src: url("assets/fonts/LiberationSans-Regular.ttf") format("truetype");
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Liberation Sans";
   src: url("assets/fonts/LiberationSans-Bold.ttf") format("truetype");
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
+}
+@font-face {
+  font-family: "Liberation Fallback";
+  src: local("Arial");
+  size-adjust: 100%;
+  ascent-override: 92%;
+  descent-override: 22%;
+  line-gap-override: 0%;
 }
 :root {
   --ink: #1a120e;
@@ -26,7 +43,7 @@
   --berry: #8a3450;
   --snow: #f7f1e4;
   color: var(--snow);
-  font-family: "Liberation Sans", Palatino, Georgia, sans-serif;
+  font-family: "Liberation Sans", "Liberation Fallback", Palatino, Georgia, sans-serif;
   background: #071512;
 }
 * { box-sizing: border-box; }
@@ -111,19 +128,53 @@ button { font: inherit; cursor: pointer; }
 .mascot.shock .goat-svg { animation: recoil 0.4s ease; }
 .frame-wrap {
   position: absolute; left: 54%; top: 56%; transform: translate(-50%, -50%);
-  width: min(68%, 720px); aspect-ratio: 6 / 5.2; z-index: 2;
+  width: min(70%, 760px); aspect-ratio: 6 / 5.55; z-index: 2;
 }
-.frame { position: absolute; inset: -6%; width: 112%; height: 112%; z-index: 3; pointer-events: none; }
-.reels {
-  position: absolute; inset: 0;
-  display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(5, 1fr);
-  gap: 4px; padding: 8px;
+.cabinet {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: 18px;
   background:
-    linear-gradient(#3a2414, #3a2414) padding-box,
-    repeating-linear-gradient(90deg, #6b4423 0 10px, #8a5a32 10px 14px);
-  border: 6px solid #c9a36a;
-  border-radius: 18px;
-  box-shadow: inset 0 0 0 3px #1a120e;
+    linear-gradient(#6b4420, #3a2412) top / 100% 40px no-repeat,
+    linear-gradient(#4a2c14, #2a180c) bottom / 100% 16px no-repeat,
+    linear-gradient(#5c3a18, #3a2412) left / 16px 100% no-repeat,
+    linear-gradient(#5c3a18, #3a2412) right / 16px 100% no-repeat;
+  box-shadow:
+    inset 0 0 0 3px #e2c16a,
+    inset 0 0 14px rgba(0, 0, 0, 0.45),
+    0 0 0 2px #1a1008;
+}
+.cabinet .marquee {
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  height: 28px; max-width: 46%; overflow: hidden; display: grid; place-items: center;
+  padding: 0 12px; border-radius: 8px; z-index: 3;
+  background: linear-gradient(#3a2412, #1a1008);
+  box-shadow: inset 0 0 0 2px #e2c16a;
+}
+.cabinet .marquee img { height: 22px; width: auto; max-width: 100%; display: block; }
+.cabinet .rivet {
+  position: absolute; width: 8px; height: 8px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff6d8, #b8893a 46%, #3a2412 70%);
+  box-shadow: 0 1px 0 #1a1008;
+}
+.cabinet .rivet.a { top: 8px; left: 8px; }
+.cabinet .rivet.b { top: 8px; right: 8px; }
+.cabinet .rivet.c { bottom: 8px; left: 8px; }
+.cabinet .rivet.d { bottom: 8px; right: 8px; }
+.stage.feature .cabinet,
+.stage.big-win .cabinet {
+  box-shadow:
+    inset 0 0 0 3px #ffe7a3,
+    inset 0 0 0 9px #6a4014,
+    inset 0 0 24px rgba(255, 214, 120, 0.45),
+    0 0 22px rgba(226, 177, 90, 0.9);
+}
+.reels {
+  position: absolute; inset: 42px 16px 16px; z-index: 2;
+  display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(5, 1fr);
+  gap: 3px; padding: 4px;
+  background:
+    linear-gradient(#2a160c, #1a1008);
+  border-radius: 8px;
+  box-shadow: inset 0 8px 16px rgba(0, 0, 0, 0.55);
 }
 .cell {
   position: relative; display: block;
@@ -156,6 +207,7 @@ button { font: inherit; cursor: pointer; }
 }
 .fx, .banner, .veil { position: absolute; inset: 0; }
 .fx { width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+.stage.big-win .fx, .stage.feature .fx { z-index: 8; }
 .banner, .veil { display: grid; place-items: center; text-align: center; z-index: 7; pointer-events: none; }
 .veil { pointer-events: auto; background: rgba(8, 16, 14, 0.45); }
 .ceremony, .veil strong, .banner strong {
@@ -419,7 +471,7 @@ html[data-orient="portrait"] {
 }
 .loading .load-art { width: 100%; height: 100%; object-fit: cover; }
 .loading b {
-  position: absolute; font-family: Cinzel, Georgia, serif; color: #fff6e6;
+  position: absolute; font-family: Cinzel, "Cinzel Fallback", Georgia, serif; color: #fff6e6;
   font-size: clamp(28px, 5vw, 64px); letter-spacing: 0.12em; text-shadow: 0 4px 0 #1a120e;
 }
 .loading .load-logo {
@@ -437,8 +489,33 @@ html[data-orient="portrait"] {
   box-shadow: 0 0 0 3px #f0d48a, 0 0 18px rgba(240, 212, 138, 0.85);
   z-index: 2;
 }
-.cell.land .sym { animation: land 0.26s ease; }
-.gold-overlay { animation: shimmer 1.15s ease-in-out infinite; }
+.cell .sym { animation: idle-bob 3.2s ease-in-out infinite; }
+.cell.land .sym { animation: land 0.26s ease, idle-bob 3.2s ease-in-out 0.26s infinite; }
+.cell.win .sym { animation: pop 0.35s ease, idle-bob 3.2s ease-in-out 0.35s infinite; }
+.stage.turbo .cell .sym { animation: none; }
+.gold-overlay { animation: shimmer 1.15s ease-in-out infinite; animation-fill-mode: none; }
+.cell:not(.gold-1):not(.gold-2):not(.gold-3) .gold-overlay { display: none; animation: none; }
+@keyframes idle-bob { 50% { transform: translateY(-2px); } }
+.win-scene { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.win-scene .goat { position: relative; z-index: 1; width: min(42vw, 200px); height: auto; display: block; margin: 0 auto; }
+.win-scene .win-title, .win-scene .roll {
+  position: relative; top: auto; left: auto; right: auto; transform: none; margin: 8px auto 0;
+}
+.win-scene .loot-pile {
+  position: absolute; left: 50%; bottom: 12%; z-index: 1; width: min(46vw, 200px); height: 54px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(circle at 18% 70%, #ffe7a3 0 9px, transparent 10px),
+    radial-gradient(circle at 36% 48%, #e2b15a 0 11px, transparent 12px),
+    radial-gradient(circle at 54% 66%, #fff1c4 0 8px, transparent 9px),
+    radial-gradient(circle at 70% 50%, #c4892f 0 12px, transparent 13px),
+    radial-gradient(circle at 84% 68%, #ffe08a 0 8px, transparent 9px);
+  filter: drop-shadow(0 4px 0 #1a1008);
+}
+.stage.big-win .fx, .stage.feature .fx { z-index: 8; }
+.pay-row b { display: grid; justify-items: end; line-height: 1.15; }
+.pay-row .x { font-size: 11px; opacity: 0.72; }
+.pay-row .amt { font-size: 13px; }
 .sack-shake { animation: recoil 0.45s ease; }
 .mascot.hero img, .mascot.toss img { animation: hop 0.7s ease; }
 .mascot.wink img { animation: bob 0.8s ease-in-out infinite; }
@@ -449,7 +526,7 @@ body.blocked #app { pointer-events: none; }
 .error-card, .book { text-align: left; }
 .book-banner { width: 100%; height: 72px; object-fit: cover; border-radius: 12px; display: block; }
 .book h2, .error-card h1, .settings h2, .win-title {
-  font-family: Cinzel, Georgia, serif; letter-spacing: 0.06em; margin: 8px 0;
+  font-family: Cinzel, "Cinzel Fallback", Georgia, serif; letter-spacing: 0.06em; margin: 8px 0;
 }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .tabs button {
@@ -477,13 +554,13 @@ body.blocked #app { pointer-events: none; }
 .plus-award {
   position: absolute; right: 18px; top: 18px; z-index: 8;
   background: #f6de9a; color: #3a220c; border: 3px solid #3a220c; border-radius: 999px;
-  padding: 4px 10px; font-family: Cinzel, Georgia, serif; font-size: 22px;
+  padding: 4px 10px; font-family: Cinzel, "Cinzel Fallback", Georgia, serif; font-size: 22px;
   animation: pop 0.7s ease;
 }
-.art-card .tier { font-family: Cinzel, Georgia, serif; letter-spacing: 0.08em; }
+.art-card .tier { font-family: Cinzel, "Cinzel Fallback", Georgia, serif; letter-spacing: 0.08em; }
 .panel-kicker, .panel-cta, .win-title {
   position: absolute; left: 8%; right: 8%; text-align: center; color: #fff6e6;
-  font-family: Cinzel, Georgia, serif; text-shadow: 0 3px 0 #1a120e;
+  font-family: Cinzel, "Cinzel Fallback", Georgia, serif; text-shadow: 0 3px 0 #1a120e;
 }
 .panel-kicker { top: 12%; font-size: clamp(18px, 3vw, 34px); }
 .panel-cta { bottom: 8%; font-size: clamp(16px, 2.4vw, 28px); }
@@ -493,6 +570,11 @@ body.blocked #app { pointer-events: none; }
   width: max-content; left: 50%; right: auto; transform: translateX(-50%);
 }
 .win-title { top: 40%; font-size: clamp(28px, 5vw, 64px); }
+.win-scene { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.win-scene .win-title, .win-scene .roll {
+  position: relative; top: auto; bottom: auto; left: auto; right: auto;
+  transform: none; margin: 0 auto;
+}
 .settings label img, .close-row img { height: 28px; width: auto; vertical-align: middle; }
 .close-row { display: inline-flex; align-items: center; gap: 8px; }
 .error-actions { display: flex; gap: 8px; }
@@ -510,14 +592,14 @@ body.blocked #app { pointer-events: none; }
 .plaque { position: relative; flex: none; }
 .plaque-title {
   position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: Cinzel, Georgia, serif; font-weight: 700;
+  font-family: Cinzel, "Cinzel Fallback", Georgia, serif; font-weight: 700;
   color: #f6de9a; letter-spacing: 0.12em; text-transform: uppercase;
   font-size: clamp(16px, 2.2vw, 28px);
   text-shadow: 0 1px 0 #fff4cc, 0 2px 0 #8a6420, 0 4px 0 #3d280c;
   pointer-events: none;
 }
 .book h3 {
-  font-family: Cinzel, Georgia, serif; color: #6a4514; letter-spacing: 0.08em;
+  font-family: Cinzel, "Cinzel Fallback", Georgia, serif; color: #6a4514; letter-spacing: 0.08em;
   margin: 8px 0 6px; border-bottom: 2px solid #c9a15b; padding-bottom: 4px;
 }
 .pay-row { border-bottom: 1px solid rgba(168, 124, 42, 0.45); padding: 3px 0; }
@@ -561,7 +643,7 @@ body.blocked #app { pointer-events: none; }
 }
 .betbar .meter strong {
   color: #fff8e6;
-  font-family: Cinzel, Georgia, serif;
+  font-family: Cinzel, "Cinzel Fallback", Georgia, serif;
   font-size: clamp(20px, 1.6vw, 30px);
   text-shadow: 0 2px 0 #000;
 }

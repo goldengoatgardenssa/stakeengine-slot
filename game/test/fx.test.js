@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { boardWithoutGold, goldLevel, shouldReplaceMarkup } from "../src/board-fx.js";
+import { decodeBoard } from "../src/symbols.js";
+import { mulberry32, playMode } from "../shared/engine.js";
+
+test("a gold overlay left by goldenSet is cleared when the board no longer lists it", () => {
+  const marked = { name: "L1", golden: 2 };
+  const plain = { name: "L1" };
+  const withGold = `<sym L1><gold 2>`;
+  const without = `<sym L1>`;
+  assert.equal(shouldReplaceMarkup(without, withGold, 0, goldLevel(marked)), true);
+  assert.equal(shouldReplaceMarkup(without, without, 1, goldLevel(plain)), true);
+  assert.equal(shouldReplaceMarkup(without, without, 0, 0), false);
+});
+
+test("after Collect, a round that lit golden cells keeps no gold on the board", () => {
+  const modes = ["base", "bonus", "super", "epic"];
+  let sawGold = false;
+  for (const mode of modes) {
+    for (let i = 0; i < 30; i += 1) {
+      const book = playMode(mode, mulberry32(4000 + i * 19 + mode.length));
+      const painted = [...book.events].reverse().find((event) => event.board);
+      if (!painted) continue;
+      const live = decodeBoard(painted.board);
+      if (live.flat().some((cell) => cell.golden)) sawGold = true;
+      const cleared = decodeBoard(boardWithoutGold(painted.board));
+      for (const cell of cleared.flat()) {
+        assert.equal(cell.golden || 0, 0, `${mode} ${i}`);
+        assert.equal(goldLevel(cell), 0);
+      }
+      assert.ok(book.events.at(-1).type === "finalWin");
+    }
+  }
+  assert.equal(sawGold, true);
+});
+
+test("bonus rounds play through to the book total", () => {
+  for (const mode of ["bonus", "super", "epic"]) {
+    for (let i = 0; i < 12; i += 1) {
+      const book = playMode(mode, mulberry32(12000 + i * 23));
+      const types = book.events.map((event) => event.type);
+      assert.ok(types.includes("freeSpinTrigger"), mode);
+      assert.ok(types.includes("freeSpinEnd"), mode);
+      assert.equal(types.at(-1), "finalWin");
+      const end = book.events.find((event) => event.type === "freeSpinEnd");
+      const finalWin = book.events.at(-1);
+      assert.equal(end.amount, book.payoutMultiplier);
+      assert.equal(finalWin.amount, book.payoutMultiplier);
+      assert.ok(types.indexOf("freeSpinTrigger") < types.indexOf("freeSpinEnd"));
+      assert.ok(types.indexOf("freeSpinEnd") < types.length - 1);
+    }
+  }
+});

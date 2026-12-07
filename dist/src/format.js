@@ -22,6 +22,7 @@ export const CURRENCIES = {
   PEN: { symbol: "S/", decimals: 2 },
   XGC: { symbol: "GC", decimals: 2, symbolAfter: true, social: true },
   XSC: { symbol: "SC", decimals: 2, symbolAfter: true, social: true },
+  XEC: { symbol: "SC", decimals: 2, symbolAfter: true, social: true },
   USDT: { symbol: "USDT", decimals: 2, symbolAfter: true },
   BTC: { symbol: "BTC", decimals: 6, symbolAfter: true },
 };
