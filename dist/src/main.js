@@ -4,7 +4,7 @@ import { createAudio } from "./audio.js";
 import { connect } from "./rgs.js";
 import { MATH } from "./math-config.js";
 import { MANIFEST, detectArt } from "./manifest.js";
-import { boardWithoutGold, sceneKind, shouldReplaceMarkup } from "./board-fx.js";
+import { boardWithoutGold, sceneKind, shouldReplaceMarkup, tierFromHundredths } from "./board-fx.js";
 import { BOARD_COLS, BOARD_ROWS, decodeBoard, goldenMarkup, symbolMarkup } from "./symbols.js";
 
 const params = new URLSearchParams(location.search);
@@ -366,6 +366,7 @@ async function countTo(target, level = "nice") {
 }
 
 function waitGate(html) {
+  stage.querySelectorAll(".retrigger-banner").forEach((node) => node.remove());
   veilEl.classList.remove("hidden");
   veilEl.innerHTML = html;
   return new Promise((resolve) => {
@@ -571,16 +572,16 @@ async function playEvents(events, token = roundToken) {
         break;
       case "freeSpinRetrigger":
         showAddedTumbles(event.added, event.totalFs);
-        await wait(700);
+        await wait(1200);
         break;
       case "updateFreeSpin":
         hudEl.innerHTML = `<span class="fs-line">Tumble ${event.amount} of <b data-fs-total>${event.total}</b></span><span>${copy.strings.meter} ${event.meter}×</span>`;
         break;
       case "freeSpinEnd": {
         const amount = displayWin(event.amount);
-        await countTo(amount, event.winLevel || "nice");
-        if (!cappedShown) {
-          const level = event.winLevel || "nice";
+        const level = event.winLevel || tierFromHundredths(event.amount);
+        await countTo(amount, level || "nice");
+        if (!cappedShown && level) {
           await ceremony(level, {
             loot: true,
             label: level === "legendary" ? copy.strings.max : undefined,
@@ -601,11 +602,13 @@ async function playEvents(events, token = roundToken) {
         await ceremony("legendary", { label: copy.strings.max, loot: feature });
         cappedShown = true;
         break;
-      case "finalWin":
-        await countTo(displayWin(event.amount), event.winLevel || "nice");
-        if (!feature && event.winLevel) await ceremony(event.winLevel);
+      case "finalWin": {
+        const level = event.winLevel || tierFromHundredths(event.amount);
+        await countTo(displayWin(event.amount), level || "nice");
+        if (!feature && level) await ceremony(level);
         if (!feature) hudEl.replaceChildren();
         break;
+      }
       default:
         console.warn("unhandled event", event.type);
     }
@@ -621,11 +624,13 @@ const closedRounds = new Set();
 function showAddedTumbles(added, total) {
   if (!added) return;
   const node = hudEl.querySelector("[data-fs-total]");
-  if (node) node.textContent = String(total ?? Number(node.textContent) + added);
-  const badge = document.createElement("span");
-  badge.className = "plus-award";
-  badge.textContent = `+${added}`;
-  hudEl.append(badge);
+  if (node && total) node.textContent = String(total);
+  const badge = document.createElement("div");
+  badge.className = "retrigger-banner";
+  badge.textContent = `+${added} tumbles`;
+  stage.appendChild(badge);
+  audio.bell?.();
+  setTimeout(() => badge.remove(), 1400);
 }
 
 async function finishActiveRound(round) {
@@ -941,6 +946,18 @@ function bind() {
   document.querySelector("#app")?.addEventListener("click", (event) => {
     if (event.target.closest("button")) audio.click?.();
   });
+  const startSound = () => {
+    document.querySelector("#sound-start")?.remove();
+    if (!soundOn) return;
+    audio.setMuted(false);
+    audio.unlock();
+    ui.sound?.setAttribute("aria-pressed", "true");
+  };
+  document.querySelector("#sound-start")?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    startSound();
+  });
+  window.addEventListener("pointerdown", startSound, { once: true });
   ui.spin.addEventListener("click", () => doSpin(anteOn ? "ante" : "base"));
   ui.dec.addEventListener("click", () => {
     if (betIndex > 0) betIndex -= 1;
@@ -1212,6 +1229,7 @@ async function boot() {
   try {
     const saved = JSON.parse(localStorage.getItem(AUDIO_KEY) || "{}");
     if (typeof saved.soundOn === "boolean") soundOn = saved.soundOn;
+    if (!soundOn) document.querySelector("#sound-start")?.remove();
     if (typeof saved.sfx === "number" || typeof saved.soundOn === "boolean") {
       audio.setLevels({ sfx: saved.sfx, musicLevel: saved.music, sound: soundOn });
     }

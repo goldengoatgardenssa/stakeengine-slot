@@ -23,6 +23,17 @@ export function goldLevel(symbol) {
 }
 
 /** A reused cell must be rewritten when the gold overlay is not what the board says. */
+/** Book amounts are hundredths of the base play. These match the math tiers. */
+export function tierFromHundredths(hundredths) {
+  const x = Number(hundredths) / 100;
+  if (!Number.isFinite(x) || x < 5) return "";
+  if (x >= 10000 || x >= 500) return "legendary";
+  if (x >= 100) return "epic";
+  if (x >= 40) return "mega";
+  if (x >= 15) return "big";
+  return "nice";
+}
+
 export function sceneKind(level) {
   if (level === "mega") return "mega";
   if (level === "epic") return "epic";

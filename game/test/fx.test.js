@@ -1,8 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boardWithoutGold, goldLevel, sceneKind, shouldReplaceMarkup } from "../src/board-fx.js";
+import { boardWithoutGold, goldLevel, sceneKind, shouldReplaceMarkup, tierFromHundredths } from "../src/board-fx.js";
 import { decodeBoard } from "../src/symbols.js";
 import { mulberry32, playMode } from "../shared/engine.js";
+
+test("win scenes follow the book multiplier, not only a preset label", () => {
+  assert.equal(tierFromHundredths(400), "");
+  assert.equal(tierFromHundredths(500), "nice");
+  assert.equal(tierFromHundredths(1500), "big");
+  assert.equal(tierFromHundredths(4000), "mega");
+  assert.equal(tierFromHundredths(10000), "epic");
+  assert.equal(tierFromHundredths(50000), "legendary");
+  assert.equal(tierFromHundredths(1000000), "legendary");
+});
 
 test("mega, epic, and max use different scenes", () => {
   assert.equal(sceneKind("big"), "standard");

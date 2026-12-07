@@ -26,6 +26,7 @@
             <img class="hover" alt="" src="assets/ui-premium/menu_hover.webp" />
             <img class="pressed" alt="" src="assets/ui-premium/menu_pressed.webp" />
           </button>
+          <button id="sound-start" class="sound-start" type="button">Tap for sound</button>
           <button id="sound" class="img-btn toggle" type="button" aria-pressed="true" aria-label="Sound">
             <img class="on idle" alt="" src="assets/ui-premium/sound_on_idle.webp" />
             <img class="on hover" alt="" src="assets/ui-premium/sound_on_hover.webp" />
@@ -57,11 +58,11 @@
           <img id="mascot-img" alt="" src="assets/art-v5/character/goaty_idle.webp" />
         </aside>
         <div class="frame-wrap">
-          <div class="cabinet" aria-hidden="true">
-            <div class="marquee"><img alt="" src="assets/art-v5/logo/logo_le_goaty_400.webp" /></div>
-            <i class="rivet a"></i><i class="rivet b"></i><i class="rivet c"></i><i class="rivet d"></i>
+          <div class="cabinet">
+            <div class="marquee" aria-hidden="true"><img alt="" src="assets/art-v5/logo/logo_le_goaty_400.webp" /></div>
+            <i class="rivet a" aria-hidden="true"></i><i class="rivet b" aria-hidden="true"></i><i class="rivet c" aria-hidden="true"></i><i class="rivet d" aria-hidden="true"></i>
+            <div class="reels" id="reels"></div>
           </div>
-          <div class="reels" id="reels"></div>
         </div>
         <div class="hud" id="hud"></div>
         <canvas class="fx" id="fx"></canvas>
