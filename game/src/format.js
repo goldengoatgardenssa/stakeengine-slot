@@ -22,6 +22,9 @@ export const CURRENCIES = {
   PEN: { symbol: "S/", decimals: 2 },
   XGC: { symbol: "GC", decimals: 2, symbolAfter: true, social: true },
   XSC: { symbol: "SC", decimals: 2, symbolAfter: true, social: true },
+  XEC: { symbol: "SC", decimals: 2, symbolAfter: true, social: true },
+  USDT: { symbol: "USDT", decimals: 2, symbolAfter: true },
+  BTC: { symbol: "BTC", decimals: 6, symbolAfter: true },
 };
 
 export function fromApi(amount) {
@@ -55,5 +58,10 @@ export function formatMoney(amount, currency = "USD") {
 export function formatMultiplier(hundredths) {
   const value = hundredths / 100;
   const text = value.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return `${text}×`;
+}
+
+export function formatCost(cost) {
+  const text = Number(cost).toLocaleString("en-US", { maximumFractionDigits: 2 });
   return `${text}×`;
 }

@@ -46,6 +46,77 @@ export function normalizeRgsUrl(raw) {
   return url.origin;
 }
 
+export function authBody(sessionID) {
+  return { sessionID };
+}
+
+export function playBody({ sessionID, amount, mode }) {
+  return { sessionID, amount, mode };
+}
+
+/** A round is still open only when it paid. A 0× result is already closed. */
+export function roundStillOpen(round) {
+  if (!round || typeof round !== "object") return false;
+  if (typeof round.active === "boolean") return round.active;
+  const multiplier = Number(round.payoutMultiplier);
+  if (Number.isFinite(multiplier) && multiplier > 0) return true;
+  const payout = Number(round.payout);
+  return Number.isFinite(payout) && payout > 0;
+}
+
+export function assertAuthPayload(data) {
+  if (!data?.balance || typeof data.balance.amount !== "number" || !data?.config) {
+    throw new Error("network");
+  }
+  return data;
+}
+
+export function levelsFromConfig(config) {
+  const given = Array.isArray(config?.betLevels)
+    ? config.betLevels.map(Number).filter((level) => Number.isFinite(level) && level > 0)
+    : [];
+  if (given.length) return [...new Set(given)].sort((a, b) => a - b);
+  const min = Number(config?.minBet);
+  const max = Number(config?.maxBet);
+  const step = Number(config?.stepBet);
+  if (!(min > 0) || !(max >= min) || !(step > 0)) return [];
+  const levels = [];
+  for (let value = min; value <= max + step * 0.001 && levels.length < 400; value += step) {
+    levels.push(Math.round(value));
+  }
+  const top = Math.round(max);
+  if (levels.length && levels[levels.length - 1] !== top) levels.push(top);
+  return levels;
+}
+
+export function indexForAmount(levels, amount) {
+  const target = Number(amount);
+  if (!levels?.length) return 0;
+  if (!Number.isFinite(target)) return 0;
+  const exact = levels.findIndex((level) => level === target);
+  if (exact >= 0) return exact;
+  let best = 0;
+  let gap = Infinity;
+  levels.forEach((level, index) => {
+    const next = Math.abs(level - target);
+    if (next < gap) {
+      gap = next;
+      best = index;
+    }
+  });
+  return best;
+}
+
+/** Active-round stake wins over the default, even when it is not in the current list. */
+export function selectResumeBet(levels, amount) {
+  const list = Array.isArray(levels) ? levels.slice() : [];
+  const target = Number(amount);
+  const exact = list.findIndex((level) => level === target);
+  if (exact >= 0) return { levels: list, index: exact, pinned: null };
+  if (!Number.isFinite(target) || target <= 0) return { levels: list, index: 0, pinned: null };
+  return { levels: list, index: 0, pinned: target };
+}
+
 async function post(rgsUrl, pathname, body) {
   const endpoint = `${normalizeRgsUrl(rgsUrl)}${pathname}`;
   let response;
@@ -174,12 +245,10 @@ function createMock(params) {
 function createRemote(params) {
   const rgsUrl = normalizeRgsUrl(params.get("rgs_url"));
   const sessionID = params.get("sessionID") || "";
-  const language = params.get("lang") || "en";
   return {
     kind: "remote",
-    authenticate: () => post(rgsUrl, "/wallet/authenticate", { sessionID, language }),
-    play: ({ amount, mode, currency }) =>
-      post(rgsUrl, "/wallet/play", { sessionID, amount, mode, currency }),
+    authenticate: async () => assertAuthPayload(await post(rgsUrl, "/wallet/authenticate", authBody(sessionID))),
+    play: ({ amount, mode }) => post(rgsUrl, "/wallet/play", playBody({ sessionID, amount, mode })),
     endRound: () => post(rgsUrl, "/wallet/end-round", { sessionID }),
     event: (eventIndex) => post(rgsUrl, "/bet/event", { sessionID, event: String(eventIndex) }),
     async replay({ game, version, mode, event }) {
@@ -193,7 +262,9 @@ function createRemote(params) {
         throw failure;
       }
       if (!response.ok) throw new Error("replay");
-      return response.json();
+      const data = await response.json().catch(() => null);
+      if (!data || !Array.isArray(data.state)) throw new Error("replay");
+      return data;
     },
   };
 }
@@ -239,18 +310,22 @@ export async function connect(params) {
 }
 
 function normalizeAuth(auth, client, mock) {
-  const currency = auth.balance?.currency || "USD";
-  const levels = auth.config?.betLevels || [];
+  assertAuthPayload(auth);
+  const levels = levelsFromConfig(auth.config);
+  if (!levels.length) throw new Error("network");
+  const currency = auth.balance.currency || "USD";
+  const defaultBetApi = Number(auth.config.defaultBetLevel ?? levels[0]);
   return {
     replay: false,
     mock,
     client,
     currency,
-    balance: fromApi(auth.balance?.amount || 0),
+    balance: fromApi(auth.balance.amount || 0),
     betLevels: levels.map((level) => fromApi(level)),
     betLevelsApi: levels,
-    defaultBet: fromApi(auth.config?.defaultBetLevel || levels[0] || 0),
-    jurisdiction: auth.config?.jurisdiction || jurisdiction(false),
+    defaultBetApi,
+    defaultBet: fromApi(defaultBetApi),
+    jurisdiction: auth.config.jurisdiction || jurisdiction(false),
     resume: auth.round?.active ? auth.round : null,
   };
 }

@@ -1,46 +1,30 @@
 /**
- * Single art manifest for LE GOATY.
- * Drop art-v5 files at these paths and they replace the inked placeholders.
- * A boot probe sets useArt when symbols/W.webp is present.
+ * Art paths the front end actually loads. Every path is a file in this package.
  */
+const LAYER = "assets/art-le-goaty/symbols/layers";
+
+const SYMBOLS = ["W", "S", "C1", "C2", "C3", "M", "K", "H1", "H2", "H3", "H4", "H5", "L1", "L2", "L3", "L4"];
+
 export const MANIFEST = {
   game: "copperbell-orchard",
-  useArt: false,
   frame: {
     id: "frame_6x5",
     image: "assets/art/frame/frame_6x5.webp",
     window: "assets/art/frame/frame_6x5.json",
   },
-  background: [
-    "assets/art/background/bg_1_sky.webp",
-    "assets/art/background/bg_2_peaks.webp",
-    "assets/art/background/bg_3_village.webp",
-    "assets/art/background/bg_4_lights.webp",
-  ],
+  background: {
+    landscape: "assets/art-le-goaty/background/bg-landscape.webp",
+    portrait: "assets/art-le-goaty/background/bg-portrait.webp",
+    landscapeFeature: "assets/art-le-goaty/background/bg-landscape-feature.webp",
+    portraitFeature: "assets/art-le-goaty/background/bg-portrait-feature.webp",
+  },
   mascot: {
     idle: "assets/art/mascot/goat_idle.webp",
     anticipate: "assets/art/mascot/goat_anticipate.webp",
     celebrate: "assets/art/mascot/goat_celebrate.webp",
     shock: "assets/art/mascot/goat_shock.webp",
   },
-  symbols: {
-    W: "assets/art/symbols/W.webp",
-    S: "assets/art/symbols/S.webp",
-    C1: "assets/art/symbols/C1.webp",
-    C2: "assets/art/symbols/C2.webp",
-    C3: "assets/art/symbols/C3.webp",
-    M: "assets/art/symbols/M.webp",
-    K: "assets/art/symbols/K.webp",
-    H1: "assets/art/symbols/H1.webp",
-    H2: "assets/art/symbols/H2.webp",
-    H3: "assets/art/symbols/H3.webp",
-    H4: "assets/art/symbols/H4.webp",
-    H5: "assets/art/symbols/H5.webp",
-    L1: "assets/art/symbols/L1.webp",
-    L2: "assets/art/symbols/L2.webp",
-    L3: "assets/art/symbols/L3.webp",
-    L4: "assets/art/symbols/L4.webp",
-  },
+  symbols: Object.fromEntries(SYMBOLS.map((id) => [id, `${LAYER}/${id}_base.webp`])),
   ui: {
     winNice: "assets/art/ui/win_nice.webp",
     winBig: "assets/art/ui/win_big.webp",
@@ -49,7 +33,7 @@ export const MANIFEST = {
     winLegendary: "assets/art/ui/win_legendary.webp",
     fsIntro: "assets/art/ui/fs_intro.webp",
     fsOutro: "assets/art/ui/fs_outro.webp",
-    buyCard: "assets/art/ui/heist_card.webp",
+    heistCard: "assets/art/ui/heist_card.webp",
   },
   particles: {
     coin: "assets/art/particles/coin.webp",
@@ -58,12 +42,21 @@ export const MANIFEST = {
   },
 };
 
-export async function detectArt() {
-  try {
-    const response = await fetch(MANIFEST.symbols.W, { method: "HEAD" });
-    MANIFEST.useArt = response.ok;
-  } catch {
-    MANIFEST.useArt = false;
-  }
-  return MANIFEST.useArt;
+export const WIN_ART = {
+  nice: MANIFEST.ui.winNice,
+  big: MANIFEST.ui.winBig,
+  mega: MANIFEST.ui.winMega,
+  epic: MANIFEST.ui.winEpic,
+  legendary: MANIFEST.ui.winLegendary,
+};
+
+export function artPaths(manifest = MANIFEST) {
+  const paths = [];
+  const walk = (value) => {
+    if (typeof value === "string" && value.startsWith("assets/")) paths.push(value);
+    else if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === "object") Object.values(value).forEach(walk);
+  };
+  walk(manifest);
+  return paths;
 }

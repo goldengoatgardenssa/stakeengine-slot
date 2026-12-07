@@ -51,7 +51,7 @@ export function createAudio() {
   return {
     unlock() {
       context();
-      if (!timer) loop();
+      if (!muted && !timer) loop();
     },
     setTheme(next) {
       theme = next === "bonus" ? "bonus" : "base";

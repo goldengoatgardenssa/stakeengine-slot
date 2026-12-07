@@ -21,8 +21,12 @@
         <div class="actions">
           <span id="session" class="pill hidden"></span>
           <button id="turbo" class="text-btn" type="button" aria-pressed="false">Fast</button>
-          <button id="sound" class="icon-btn" type="button" aria-pressed="true" aria-label="Sound on">♪</button>
-          <button id="info" class="icon-btn" type="button" aria-label="Game info">i</button>
+          <button id="sound" class="icon-btn" type="button" aria-pressed="true" aria-label="Sound on">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2c.5 0 .9.4.9.9v1.1a5.2 5.2 0 0 1 4.2 5.1v2.6l1.5 2.4a.9.9 0 0 1-.8 1.4H6.2a.9.9 0 0 1-.8-1.4l1.5-2.4V10.3A5.2 5.2 0 0 1 11.1 5.2V4.1c0-.5.4-.9.9-.9z"/><path d="M9.4 18.2a2.6 2.6 0 0 0 5.2 0"/></svg>
+          </button>
+          <button id="info" class="icon-btn" type="button" aria-label="Game info">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 14.2 8l5.3.5-4 3.6 1.2 5.2L12 14.8 7.3 17.3 8.5 12.1 4.5 8.5 9.8 8z"/></svg>
+          </button>
         </div>
       </header>
       <main class="stage" id="stage">
@@ -31,10 +35,16 @@
           <img class="layer port base-bg" alt="" src="assets/art-le-goaty/background/bg-portrait.webp" />
           <img class="layer land feature-bg" alt="" src="assets/art-le-goaty/background/bg-landscape-feature.webp" />
           <img class="layer port feature-bg" alt="" src="assets/art-le-goaty/background/bg-portrait-feature.webp" />
+          <div class="glow"></div>
+          <svg class="pines" viewBox="0 0 1200 180" preserveAspectRatio="none">
+            <path fill="#07140f" d="M0 180 50 78 100 180 150 52 210 180 270 90 330 180 390 40 460 180 520 70 590 180 650 48 720 180 790 86 850 180 920 36 990 180 1050 74 1120 180 1200 58 1200 180Z"/>
+            <path fill="#0c241c" d="M0 180 30 110 70 180 120 88 170 180 230 120 280 180 340 70 410 180 470 100 540 180 600 64 670 180 730 108 800 180 860 76 930 180 990 96 1060 180 1120 120 1200 84 1200 180Z"/>
+          </svg>
         </div>
         <aside id="mascot" class="mascot idle"></aside>
         <div class="frame-wrap">
           <div class="cabinet" id="cabinet">
+            <img class="reel-frame" alt="" src="assets/art/frame/frame_6x5.webp" />
             <div class="reels" id="reels"></div>
           </div>
         </div>
@@ -43,6 +53,7 @@
         <div class="banner" id="banner"></div>
         <div class="veil hidden" id="veil"></div>
         <div class="replay-controls hidden" id="replay-controls">
+          <p id="replay-caption"></p>
           <button id="replay-play" class="text-btn" type="button">Play</button>
         </div>
       </main>
@@ -54,6 +65,10 @@
         <div class="meter winbox">
           <small id="win-label">Win</small>
           <strong id="win">—</strong>
+        </div>
+        <div class="meter costbox hidden" id="costbox">
+          <small id="cost-label">Real cost</small>
+          <strong id="real-cost">—</strong>
         </div>
         <div class="stepper" id="stepper">
           <button id="bet-dec" class="step" type="button" aria-label="Decrease">−</button>

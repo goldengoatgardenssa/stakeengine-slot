@@ -1,7 +1,8 @@
-import { createCopy } from "./copy.js";
-import { formatMoney, fromApi, toApi } from "./format.js";
+import { createCopy, modeLabel, replayLine } from "./copy.js";
+import { formatCost, formatMoney, fromApi, toApi } from "./format.js";
 import { createAudio } from "./audio.js";
-import { connect } from "./rgs.js";
+import { connect, indexForAmount, roundStillOpen, selectResumeBet } from "./rgs.js";
+import { MANIFEST, WIN_ART } from "./manifest.js";
 import { MATH } from "./math-config.js";
 import { symbolMarkup } from "./symbols.js";
 import { ROW_COUNT, planTumble } from "./reels.js";
@@ -47,6 +48,9 @@ const ui = {
   info: document.querySelector("#info"),
   dec: document.querySelector("#bet-dec"),
   inc: document.querySelector("#bet-inc"),
+  costbox: document.querySelector("#costbox"),
+  costLabel: document.querySelector("#cost-label"),
+  realCost: document.querySelector("#real-cost"),
   modal: document.querySelector("#modal"),
   error: document.querySelector("#error"),
   replayControls: document.querySelector("#replay-controls"),
@@ -62,6 +66,7 @@ let session = null;
 let currency = "USD";
 let social = params.get("social") === "true";
 let betIndex = 0;
+let pinnedBetApi = null;
 let balance = 0;
 let winShown = 0;
 let wagered = 0;
@@ -93,23 +98,64 @@ function money(amount) {
   return formatMoney(amount, currency, social);
 }
 
+function betApiAmount() {
+  if (session?.replay) return Number(params.get("amount") || 0);
+  if (pinnedBetApi != null) return pinnedBetApi;
+  return session?.betLevelsApi?.[betIndex] ?? 0;
+}
+
 function betAmount() {
-  return session?.betLevels?.[betIndex] ?? 0;
+  return fromApi(betApiAmount());
+}
+
+function activeCost() {
+  if (session?.replay) return Number(session.replayData?.costMultiplier || 1);
+  return anteOn ? MATH.modes.ante.cost : 1;
 }
 
 function renderMeters() {
-  ui.balance.textContent = money(balance);
+  ui.balance.textContent = session?.replay ? "—" : money(balance);
   ui.win.textContent = money(winShown);
-  ui.bet.textContent = money(betAmount());
+  const cost = activeCost();
+  const base = betAmount();
+  ui.bet.textContent = money(base);
   ui.balanceLabel.textContent = copy.strings.balance;
   ui.winLabel.textContent = copy.strings.win;
-  ui.betLabel.textContent = copy.strings.bet;
+  const caption = document.querySelector("#replay-caption");
+  if (session?.replay) {
+    ui.betLabel.textContent = cost > 1 ? `${modeLabel(params.get("mode") || "base")} ${formatCost(cost)}` : copy.strings.bet;
+    if (caption) {
+      caption.textContent = replayLine({
+        social,
+        mode: params.get("mode") || "base",
+        cost,
+        baseText: money(base),
+        realText: money(base * cost),
+      });
+    }
+  } else if (cost > 1) {
+    ui.betLabel.textContent = `${copy.strings.bet} ${formatCost(cost)}`;
+  } else {
+    ui.betLabel.textContent = copy.strings.bet;
+  }
+  if (ui.costbox) {
+    const showCost = Boolean(session?.replay && cost > 1);
+    ui.costbox.classList.toggle("hidden", !showCost);
+    if (showCost) {
+      ui.costLabel.textContent = copy.strings.realCost;
+      ui.realCost.textContent = money(base * cost);
+    }
+  }
   ui.spin.textContent = autoLeft > 0 ? String(autoLeft) : copy.strings.spin;
   ui.auto.textContent = autoLeft > 0 ? copy.strings.stop : copy.strings.auto;
+  ui.ante.textContent = anteOn ? `${copy.strings.ante} ${formatCost(MATH.modes.ante.cost)}` : copy.strings.ante;
   ui.heist.textContent = copy.strings.feature;
-  ui.turbo.textContent = turbo ? "Fast on" : "Fast";
+  ui.history.textContent = copy.strings.history;
+  ui.turbo.textContent = turbo ? copy.strings.fastOn : copy.strings.fast;
   ui.turbo.setAttribute("aria-pressed", String(turbo));
   ui.ante?.setAttribute("aria-pressed", String(anteOn));
+  ui.dec.setAttribute("aria-label", copy.strings.decrease);
+  ui.inc.setAttribute("aria-label", copy.strings.increase);
   ui.sound.setAttribute("aria-label", soundOn ? copy.strings.soundOn : copy.strings.soundOff);
   ui.sound.setAttribute("aria-pressed", String(soundOn));
 }
@@ -186,7 +232,13 @@ function cellEl(reel, row) {
 }
 
 function mood(name) {
-  mascot.className = `mascot ${name}`;
+  const pose = MANIFEST.mascot[name] ? name : "idle";
+  mascot.className = `mascot ${pose}`;
+  const img = mascot.querySelector("img");
+  if (img && img.dataset.pose !== pose) {
+    img.dataset.pose = pose;
+    img.src = MANIFEST.mascot[pose];
+  }
 }
 
 function spinEase(t) {
@@ -358,6 +410,7 @@ function clearWins() {
 }
 
 function highlight(wins) {
+  let flown = 0;
   for (const win of wins || []) {
     for (const pos of win.positions || []) {
       const node = cellEl(pos.reel, pos.row);
@@ -365,12 +418,48 @@ function highlight(wins) {
       node.classList.add("win");
       const rect = node.getBoundingClientRect();
       const host = fx.getBoundingClientRect();
-      burst(rect.left - host.left + rect.width / 2, rect.top - host.top + rect.height / 2, 8, "#e2b15a");
+      burst(rect.left - host.left + rect.width / 2, rect.top - host.top + rect.height / 2, 8, "spark");
+      if (flown < 8) {
+        flyToWin(node);
+        flown += 1;
+      }
     }
   }
 }
 
-function burst(x, y, count, color) {
+function flyToWin(node) {
+  if (reduce || !node || !ui.win) return;
+  const coin = document.createElement("img");
+  coin.className = "payout-coin";
+  coin.alt = "";
+  coin.src = MANIFEST.particles.coin;
+  const from = node.getBoundingClientRect();
+  const to = ui.win.getBoundingClientRect();
+  coin.style.left = `${from.left + from.width / 2 - 14}px`;
+  coin.style.top = `${from.top + from.height / 2 - 14}px`;
+  document.body.append(coin);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  requestAnimationFrame(() => {
+    coin.style.transform = `translate(${dx}px, ${dy}px) scale(0.35)`;
+    coin.style.opacity = "0.05";
+  });
+  const done = () => coin.remove();
+  coin.addEventListener("transitionend", done, { once: true });
+  setTimeout(done, 800);
+  ui.winbox?.classList.add("paid");
+  setTimeout(() => ui.winbox?.classList.remove("paid"), 720);
+}
+
+const sprites = {};
+
+function loadSprite(name, src) {
+  const image = new Image();
+  image.src = src;
+  sprites[name] = image;
+}
+
+function burst(x, y, count, sprite = "spark") {
   if (reduce) return;
   for (let i = 0; i < count; i += 1) {
     particles.push({
@@ -378,8 +467,9 @@ function burst(x, y, count, color) {
       vx: (Math.random() - 0.5) * 5,
       vy: -Math.random() * 4 - 1,
       life: 36,
-      color,
-      r: 2 + Math.random() * 3,
+      color: "#e2b15a",
+      r: sprite === "coin" ? 7 + Math.random() * 5 : 4 + Math.random() * 4,
+      sprite,
     });
   }
 }
@@ -387,15 +477,16 @@ function burst(x, y, count, color) {
 function fountain() {
   if (reduce) return;
   const width = fx.clientWidth || 600;
-  for (let i = 0; i < 56; i += 1) {
+  for (let i = 0; i < 36; i += 1) {
     particles.push({
-      x: width * 0.5 + (Math.random() - 0.5) * 120,
+      x: width * 0.5 + (Math.random() - 0.5) * 140,
       y: fx.clientHeight * 0.62,
       vx: (Math.random() - 0.5) * 7,
       vy: -6 - Math.random() * 4,
       life: 80,
-      color: Math.random() > 0.5 ? "#e2b15a" : "#c4622d",
-      r: 3,
+      color: "#e2b15a",
+      r: 8 + Math.random() * 6,
+      sprite: i % 3 === 0 ? "dust" : "coin",
     });
   }
 }
@@ -412,12 +503,41 @@ function frame() {
     bit.y += bit.vy;
     bit.vy += 0.12;
     bit.life -= 1;
-    ctx.globalAlpha = Math.max(0, bit.life / 70);
-    ctx.fillStyle = bit.color;
-    ctx.beginPath();
-    ctx.arc(bit.x, bit.y, bit.r, 0, Math.PI * 2);
-    ctx.fill();
-    if (bit.life <= 0) particles.splice(i, 1);
+    ctx.globalAlpha = Math.max(0, bit.life / (bit.kind === "snow" ? 220 : 70));
+    if (bit.kind === "snow") {
+      ctx.fillStyle = "#f4f8ff";
+      ctx.beginPath();
+      ctx.arc(bit.x, bit.y, bit.r, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const image = sprites[bit.sprite];
+      if (image?.complete && image.naturalWidth) {
+        ctx.drawImage(image, bit.x - bit.r, bit.y - bit.r, bit.r * 2, bit.r * 2);
+      } else {
+        ctx.fillStyle = bit.color;
+        ctx.beginPath();
+        ctx.arc(bit.x, bit.y, Math.max(2, bit.r * 0.35), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (bit.life <= 0 || bit.y > height + 8) particles.splice(i, 1);
+  }
+  if (!reduce) {
+    let snow = 0;
+    for (const bit of particles) if (bit.kind === "snow") snow += 1;
+    if (snow < 42) {
+      particles.push({
+        kind: "snow",
+        x: Math.random() * width,
+        y: -6,
+        vx: 0.25 + Math.random() * 0.35,
+        vy: 0.55 + Math.random() * 0.9,
+        life: 260,
+        color: "#f4f8ff",
+        r: 1.2 + Math.random() * 1.6,
+        sprite: "dust",
+      });
+    }
   }
   ctx.globalAlpha = 1;
   requestAnimationFrame(frame);
@@ -459,8 +579,8 @@ function waitGate(html) {
   });
 }
 
-function sceneCard(title, detail, button) {
-  return `<div class="scene-card"><div class="rays"></div><img alt="" src="assets/art-le-goaty/symbols/layers/W_base.webp" /><b>${title}</b><p>${detail || ""}</p><button class="text-btn" type="button" data-go>${button}</button></div>`;
+function sceneCard(title, detail, button, art) {
+  return `<div class="scene-card"><img class="scene-art" alt="" src="${art}" /><b>${title}</b><p>${detail || ""}</p><button class="text-btn" type="button" data-go>${button}</button></div>`;
 }
 
 const TIER_COPY = {
@@ -488,7 +608,7 @@ async function ceremony(level) {
   audio.win(level);
   stage.classList.add("shake");
   veilEl.classList.remove("hidden");
-  veilEl.innerHTML = `<div class="ceremony tier-${level}"><div class="rays"></div><b>${label}</b><strong class="roll">${money(winShown)}</strong></div>`;
+  veilEl.innerHTML = `<div class="ceremony tier-${level}"><img class="scene-art" alt="" src="${WIN_ART[level] || WIN_ART.big}" /><b>${label}</b><strong class="roll">${money(winShown)}</strong></div>`;
   await new Promise((resolve) => {
     const done = () => resolve();
     veilEl.addEventListener("pointerdown", done, { once: true });
@@ -519,6 +639,7 @@ async function playEvents(events) {
         highlight(event.wins);
         mood("celebrate");
         audio.coin();
+        burst(fx.clientWidth * 0.5, fx.clientHeight * 0.45, 6, "dust");
         const hit = ((event.totalWin || 0) / 100) * wagered;
         if (hit > winShown) {
           winShown = hit;
@@ -531,7 +652,11 @@ async function playEvents(events) {
         audio.sack();
         markRemoved([event.sack, ...(event.coins || [])]);
         cellEl(event.sack.reel, event.sack.row)?.classList.add("win");
-        for (const coin of event.coins || []) cellEl(coin.reel, coin.row)?.classList.add("win");
+        for (const coin of event.coins || []) {
+          const node = cellEl(coin.reel, coin.row);
+          node?.classList.add("win");
+          flyToWin(node);
+        }
         const sack = cellEl(event.sack.reel, event.sack.row);
         const to = sack?.getBoundingClientRect();
         for (const coin of event.coins || []) {
@@ -571,7 +696,7 @@ async function playEvents(events) {
         await countTo((event.amount / 100) * wagered);
         break;
       case "bonusReveal":
-        await waitGate(sceneCard(copy.strings.deeper, "", copy.strings.start));
+        await waitGate(sceneCard(copy.strings.deeper, "", copy.strings.start, MANIFEST.ui.fsIntro));
         break;
       case "freeSpinTrigger": {
         feature = true;
@@ -581,7 +706,7 @@ async function playEvents(events) {
         audio.feature();
         mood("celebrate");
         const lines = copy.strings.featureIntro(String(event.bonusTier || "normal").toUpperCase(), event.totalFs).split("\n");
-        await waitGate(sceneCard(lines[0], lines[1] || "", copy.strings.start));
+        await waitGate(sceneCard(lines[0], lines[1] || "", copy.strings.start, MANIFEST.ui.fsIntro));
         break;
       }
       case "freeSpinRetrigger":
@@ -594,7 +719,7 @@ async function playEvents(events) {
       case "freeSpinEnd":
         await countTo((event.amount / 100) * wagered);
         if (event.winLevel) await ceremony(event.winLevel);
-        await waitGate(sceneCard(copy.strings.featureOutro, money(winShown), copy.strings.collect));
+        await waitGate(sceneCard(copy.strings.featureOutro, money(winShown), copy.strings.collect, MANIFEST.ui.fsOutro));
         stage.classList.remove("feature");
         audio.setTheme("base");
         mood("idle");
@@ -636,7 +761,7 @@ function infoHtml() {
       <div><h3>${copy.strings.rules}</h3>${copy.rules.map((rule) => `<p>${rule}</p>`).join("")}
         ${copy.strings.uiGuide.map((line) => `<p>${line}</p>`).join("")}</div>
       <div class="pays"><h3>${copy.strings.table}</h3>
-        <table><thead><tr><th></th><th>Symbol</th><th>5</th><th>8</th><th>12</th></tr></thead><tbody>${rows}</tbody></table>
+        <table><thead><tr><th></th><th>${copy.strings.symbol}</th><th>5+</th><th>8+</th><th>12+</th></tr></thead><tbody>${rows}</tbody></table>
         <p>${scatterLine}</p></div>
     </div>
     <p>${copy.strings.disclaimer}</p>
@@ -649,7 +774,7 @@ async function settle(round) {
   winShown = 0;
   renderMeters();
   await playEvents(round.state || []);
-  if (round.payout > 0 && round.active !== false && !session.replay) {
+  if (roundStillOpen(round) && !session.replay) {
     const ended = await session.client.endRound();
     if (ended?.balance) balance = fromApi(ended.balance.amount);
   }
@@ -676,7 +801,7 @@ async function doSpin(nextMode) {
   wagered = betAmount();
   sessionLoss += stake;
   const started = performance.now();
-  const amount = session.betLevelsApi[betIndex];
+  const amount = betApiAmount();
   let played = null;
   try {
     const force = session.mock ? forceId : null;
@@ -727,18 +852,24 @@ function showError(message) {
 }
 
 function heistHtml() {
-  const cards = (copy.strings.heistCards || []).map((card) => `<div class="card"><div>${card.title}</div><b>${MATH.modes[card.mode].cost}×</b><p>${card.blurb}</p>
-    <button class="text-btn" type="button" data-mode="${card.mode}">${copy.strings.confirm}</button></div>`).join("");
+  const art = MANIFEST.ui.heistCard;
+  const cards = (copy.strings.heistCards || []).map((card) => {
+    const cost = MATH.modes[card.mode].cost;
+    return `<div class="card" style="background-image:url('${art}')"><div>${card.title}</div><b>${formatCost(cost)}</b><p>${card.blurb}</p><p class="price">${money(betAmount() * cost)}</p>
+    <button class="text-btn" type="button" data-mode="${card.mode}">${copy.strings.confirm}</button></div>`;
+  }).join("");
   return `<div class="sheet"><h2>${copy.strings.featureTitle}</h2><div class="cards">${cards}</div><button class="text-btn" type="button" data-cancel>${copy.strings.cancel}</button></div>`;
 }
 
 function bind() {
   ui.spin.addEventListener("click", () => doSpin(anteOn ? "ante" : "base"));
   ui.dec.addEventListener("click", () => {
+    pinnedBetApi = null;
     if (betIndex > 0) betIndex -= 1;
     renderMeters();
   });
   ui.inc.addEventListener("click", () => {
+    pinnedBetApi = null;
     if (betIndex < (session.betLevels || []).length - 1) betIndex += 1;
     renderMeters();
   });
@@ -764,9 +895,9 @@ function bind() {
         <button class="text-btn" type="button" data-n="50">50</button>
         <button class="text-btn" type="button" data-n="100">100</button>
       </div>
-      <p><label><input id="stop-feature" type="checkbox" checked /> Stop on feature</label></p>
-      <p><label>Loss limit <input id="loss-limit" type="number" min="0" value="0" /></label>
-      <label>Win limit <input id="win-limit" type="number" min="0" value="0" /></label></p>
+      <p><label><input id="stop-feature" type="checkbox" checked /> ${copy.strings.stopFeature}</label></p>
+      <p><label>${copy.strings.lossLimit} <input id="loss-limit" type="number" min="0" value="0" /></label>
+      <label>${copy.strings.winLimit} <input id="win-limit" type="number" min="0" value="0" /></label></p>
       <button class="text-btn" type="button" data-cancel>${copy.strings.cancel}</button></div>`);
     ui.modal.querySelectorAll("[data-n]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -794,9 +925,9 @@ function bind() {
   ui.history.addEventListener("click", () => {
     const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
     const rows = list.length
-      ? list.map((item, index) => `<button class="text-btn" type="button" data-hist="${index}">${new Date(item.t).toLocaleTimeString()} ${item.mode} ${money(item.bet)} → ${money(item.win)}</button>`).join("")
-      : "<p>No rounds yet.</p>";
-    openModal(`<div class="sheet"><h2>History</h2><div class="gridbets">${rows}</div><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
+      ? list.map((item, index) => `<button class="text-btn" type="button" data-hist="${index}">${new Date(item.t).toLocaleTimeString()} ${modeLabel(item.mode)} ${money(item.bet)} → ${money(item.win)}</button>`).join("")
+      : `<p>${copy.strings.noRounds}</p>`;
+    openModal(`<div class="sheet"><h2>${copy.strings.history}</h2><div class="gridbets">${rows}</div><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
     ui.modal.querySelectorAll("[data-hist]").forEach((button) => {
       button.addEventListener("click", async () => {
         const item = list[Number(button.dataset.hist)];
@@ -811,10 +942,12 @@ function bind() {
     });
   });
   ui.bet.addEventListener("click", () => {
+    if (session.replay) return;
     const buttons = (session.betLevels || []).map((level, index) => `<button class="text-btn" type="button" data-bet="${index}">${money(level)}</button>`).join("");
     openModal(`<div class="sheet"><h2>${copy.strings.bet}</h2><div class="gridbets">${buttons}</div><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
     ui.modal.querySelectorAll("[data-bet]").forEach((button) => {
       button.addEventListener("click", () => {
+        pinnedBetApi = null;
         betIndex = Number(button.dataset.bet);
         renderMeters();
         closeModal();
@@ -822,10 +955,10 @@ function bind() {
     });
   });
   ui.sound.addEventListener("click", () => {
-    openModal(`<div class="sheet"><h2>${copy.strings.soundOn}</h2>
+    openModal(`<div class="sheet"><h2>${copy.strings.sound}</h2>
       <p><button class="text-btn" type="button" id="tog-sound">${soundOn ? copy.strings.soundOn : copy.strings.soundOff}</button></p>
-      <p><label>SFX <input id="sfx-vol" type="range" min="0" max="100" value="80" /></label></p>
-      <p><label>Music <input id="music-vol" type="range" min="0" max="100" value="55" /></label></p>
+      <p><label>${copy.strings.sfx} <input id="sfx-vol" type="range" min="0" max="100" value="80" /></label></p>
+      <p><label>${copy.strings.music} <input id="music-vol" type="range" min="0" max="100" value="55" /></label></p>
       <button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
     const save = () => audio.setLevels({
       sfx: Number(ui.modal.querySelector("#sfx-vol").value) / 100,
@@ -856,12 +989,14 @@ function bind() {
     ui.replayPlay.textContent = copy.strings.playAgain;
   });
   window.addEventListener("keydown", (event) => {
-    if (event.code !== "Space" && event.code !== "Enter") return;
-    if (event.code === "Space" && session?.jurisdiction?.disabledSpacebar) return;
-    if (!ui.modal.classList.contains("hidden") || session?.replay) return;
+    const space = event.code === "Space";
+    const enter = event.code === "Enter";
+    if (!space && !enter) return;
     const tag = event.target?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
-    event.preventDefault();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") return;
+    if (space) event.preventDefault();
+    if (space && session?.jurisdiction?.disabledSpacebar) return;
+    if (!ui.modal.classList.contains("hidden") || !veilEl.classList.contains("hidden") || session?.replay) return;
     doSpin(anteOn ? "ante" : "base");
   });
 }
@@ -875,7 +1010,8 @@ function applyJurisdiction() {
   if (rules.disabledBuyFeature) ui.heist.classList.add("hidden");
   if (rules.displaySessionTimer) ui.session.classList.remove("hidden");
   if (session.replay) {
-    document.querySelector("#stepper").classList.add("hidden");
+    ui.dec.classList.add("hidden");
+    ui.inc.classList.add("hidden");
     document.querySelector("#mode-actions").classList.add("hidden");
     ui.spin.classList.add("hidden");
     ui.replayControls.classList.remove("hidden");
@@ -893,9 +1029,26 @@ function resizeCells() {
   }
 }
 
+async function mountFrame() {
+  try {
+    const response = await fetch(MANIFEST.frame.window);
+    if (!response.ok) return;
+    const data = await response.json();
+    const win = data.window;
+    if (!win || !data.width || !data.height) return;
+    const insetX = win.w * 0.012;
+    const insetY = win.h * 0.018;
+    cabinet.style.setProperty("--win-x", `${((win.x + insetX) / data.width) * 100}%`);
+    cabinet.style.setProperty("--win-y", `${((win.y + insetY) / data.height) * 100}%`);
+    cabinet.style.setProperty("--win-w", `${((win.w - insetX * 2) / data.width) * 100}%`);
+    cabinet.style.setProperty("--win-h", `${((win.h - insetY * 2) / data.height) * 100}%`);
+  } catch { /* the style defaults keep the reels inside the bezel */ }
+}
+
 async function preloadArt() {
   const names = ["W", "S", "C1", "C2", "C3", "M", "K", "H1", "H2", "H3", "H4", "H5", "L1", "L2", "L3", "L4"];
   const urls = names.flatMap((name) => ["base", "glow", "highlight"].map((layer) => `assets/art-le-goaty/symbols/layers/${name}_${layer}.webp`));
+  urls.push(MANIFEST.frame.image, ...Object.values(MANIFEST.mascot), ...Object.values(MANIFEST.ui), ...Object.values(MANIFEST.particles));
   await Promise.race([
     Promise.all(urls.map((src) => new Promise((resolve) => {
       const image = new Image();
@@ -914,8 +1067,12 @@ async function boot() {
       target.closest(".sym")?.classList.add("fallback");
     }
   }, true);
-  mascot.innerHTML = `<img alt="" src="assets/art-le-goaty/symbols/layers/W_base.webp" />`;
+  mascot.innerHTML = `<img alt="" src="${MANIFEST.mascot.idle}" data-pose="idle" />`;
+  loadSprite("coin", MANIFEST.particles.coin);
+  loadSprite("spark", MANIFEST.particles.spark);
+  loadSprite("dust", MANIFEST.particles.dust);
   buildReels();
+  mountFrame();
   requestAnimationFrame(frame);
   new ResizeObserver(() => resizeCells()).observe(cabinet);
   try {
@@ -932,11 +1089,17 @@ async function boot() {
     showError(copy.strings.replayFail);
     return;
   }
-  currency = session.currency || "USD";
+  currency = session.currency || params.get("currency") || "USD";
   balance = session.balance || 0;
-  const levels = session.betLevels || [1];
-  const target = session.defaultBet || levels[0];
-  betIndex = Math.max(0, levels.findIndex((level) => Math.abs(level - target) < 1e-8));
+  const levels = session.betLevelsApi || [];
+  betIndex = indexForAmount(levels, session.defaultBetApi ?? toApi(session.defaultBet || 0));
+  if (session.resume?.amount != null) {
+    const picked = selectResumeBet(levels, Number(session.resume.amount));
+    session.betLevelsApi = picked.levels;
+    session.betLevels = picked.levels.map((level) => fromApi(level));
+    betIndex = picked.index;
+    pinnedBetApi = picked.pinned;
+  }
   applyJurisdiction();
   renderMeters();
   bind();
