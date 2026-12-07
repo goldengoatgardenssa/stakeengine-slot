@@ -4,7 +4,7 @@ Do this in Studio while signed in as the owner. This package is not submitted fo
 
 Sign in at [https://studio.engine.io](https://studio.engine.io) (the publisher sign-in is also linked from [https://stake-engine.com/signin](https://stake-engine.com/signin)). Use the team **goldengoatgardenssa**.
 
-Create a **new game** named **LE GOATY**. Leave the rejected game `secure-the-bag-perp-edition` as history. Its math v6 is blocked, and its mode list does not match this game. A new game gets a clean review instead of a resubmit of the 3.7/9 thread.
+The Studio game id stays **copperbell-orchard**. The player-facing title is **LE GOATY**. Do not create a second game and do not rename the slug. Math v2 is already published and matches this package. Upload a new front version only, then publish that front. Do not submit the review from this repository.
 
 ## 1. Math
 
@@ -38,7 +38,7 @@ Template: **1kmax_1cent** ($1,000 max bet). Top win 10,000× is inside the 25,00
 
 ## 2. Front end
 
-Zip the contents of `game/` (so `index.html` is at the root of the zip; leave out `server.mjs` if Studio rejects it) and upload that folder as the front version. `index.html` is the entry. Publish the front version. The build does not call a hardcoded RGS host, bet ladder, or default bet.
+Zip the **contents** of `game/` so `index.html` is at the root of the zip. Do not wrap the files in a `game/` or `copperbell-orchard-front/` folder. `index.html` is non-empty and is the entry. Leave out `server.mjs` if Studio rejects it. Do not upload `dist/` or `front-end/`. Publish the front version. The build does not call a hardcoded RGS host, bet ladder, or default bet.
 
 ## 3. Media and profile
 

@@ -1,7 +1,10 @@
 {
-  "game": "le-goaty",
+  "game": "copperbell-orchard",
+  "title": "LE GOATY",
   "frame": "frame/frame_6x5.webp",
   "frameWindow": "frame/frame_6x5.json",
-  "symbols": ["W", "S", "C1", "C2", "C3", "M", "K", "H1", "H2", "H3", "H4", "H5", "L1", "L2", "L3", "L4"],
-  "note": "Place each webp at assets/art/symbols/<id>.webp. The game probes W.webp and switches off the inked placeholders."
+  "mascot": ["mascot/goat_idle.webp", "mascot/goat_anticipate.webp", "mascot/goat_celebrate.webp", "mascot/goat_shock.webp"],
+  "ui": ["ui/win_nice.webp", "ui/win_big.webp", "ui/win_mega.webp", "ui/win_epic.webp", "ui/win_legendary.webp", "ui/fs_intro.webp", "ui/fs_outro.webp", "ui/heist_card.webp"],
+  "particles": ["particles/coin.webp", "particles/spark.webp", "particles/dust.webp"],
+  "note": "Symbol layers and scenic backgrounds live in assets/art-le-goaty. Paths in src/manifest.js are the files the game loads."
 }

@@ -26,7 +26,7 @@ Books are zstd JSONL. Payouts are integer hundredths and multiples of 10. The ca
 
 **Template: `1kmax_1cent`, $1,000 max bet.** At a $1,000 base amount the Epic debit is $37,300 (under $500,000) and the 10,000× payout is $10,000,000 (under $25,000,000 for this template's top-win multiple, and under the $50,000,000 exposure guidance used previously).
 
-Art-v5 is not in the build yet. `game/src/manifest.js` is the swap point: drop webps at the listed file names and the inked placeholders step aside.
+Presentation art is in the front package: the 6×5 reel frame, four mascot poses, win plaques, heist intro and outro, the heist card, and coin, spark, and dust particles. `game/src/manifest.js` lists only files that exist. The unused `game/assets/art-v4` orchard pack is not in the front end.
 
 Studio: `goldengoatgardenssa`. This replaces Secure the Bag PERP Edition (math v6 blocked, front v10 rated 3.7/9). 2rackjack is out of scope. Nothing here has been submitted.
 

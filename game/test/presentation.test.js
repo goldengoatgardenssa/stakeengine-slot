@@ -17,13 +17,20 @@ test("social copy avoids restricted gambling words", () => {
   assert.deepEqual(hits, []);
 });
 
-test("money formats fiat, yen, and social coins", () => {
+test("money formats fiat, yen, crypto, and social coins", () => {
   assert.equal(formatMoney(10, "USD"), "$10.00");
   assert.equal(formatMoney(0.001, "USD"), "$0.001");
   assert.equal(formatMoney(10, "JPY"), "¥10");
+  assert.equal(formatMoney(10, "EUR"), "€10.00");
+  assert.equal(formatMoney(10, "CAD"), "CA$10.00");
+  assert.equal(formatMoney(10, "MXN"), "MX$10.00");
+  assert.equal(formatMoney(10, "USDT"), "10.00 USDT");
+  assert.equal(formatMoney(10, "BTC"), "10.000000 BTC");
   assert.equal(formatMoney(10, "XSC"), "10.00 SC");
   assert.equal(formatMoney(10, "XGC"), "10.00 GC");
-  assert.equal(formatMoney(10, "EUR").includes("€"), true);
+  assert.equal(formatMoney(10, "XEC"), "10.00 SC");
+  assert.equal(formatMoney(10, "XSC").includes("$"), false);
+  assert.equal(formatMoney(10, "XGC").includes("$"), false);
 });
 
 test("max win books pay the cap exactly", () => {
