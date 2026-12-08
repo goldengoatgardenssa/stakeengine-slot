@@ -23,15 +23,29 @@ export function goldLevel(symbol) {
 }
 
 /** A reused cell must be rewritten when the gold overlay is not what the board says. */
-/** Book amounts are hundredths of the base play. These match the math tiers. */
-export function tierFromHundredths(hundredths) {
-  const x = Number(hundredths) / 100;
-  if (!Number.isFinite(x) || x < 5) return "";
-  if (x >= 10000 || x >= 500) return "legendary";
-  if (x >= 100) return "epic";
-  if (x >= 40) return "mega";
-  if (x >= 15) return "big";
+/** Win tiers in x-multiples of the base play. 15× is a big win. */
+export function tierFromX(x) {
+  const value = Number(x);
+  if (!Number.isFinite(value) || value < 5) return "";
+  if (value >= 10000 || value >= 500) return "legendary";
+  if (value >= 100) return "epic";
+  if (value >= 40) return "mega";
+  if (value >= 15) return "big";
   return "nice";
+}
+
+/** Book amounts are hundredths of the base play. */
+export function tierFromHundredths(hundredths) {
+  return tierFromX(Number(hundredths) / 100);
+}
+
+const TIER_RANK = { "": 0, nice: 1, big: 2, mega: 3, epic: 4, legendary: 5 };
+
+/** Prefer the higher of the round multiplier (x units) and the book event. */
+export function tierForEnd(roundX, event) {
+  const fromRound = tierFromX(roundX);
+  const fromBook = event?.winLevel || tierFromHundredths(event?.amount);
+  return (TIER_RANK[fromRound] || 0) >= (TIER_RANK[fromBook] || 0) ? (fromRound || fromBook) : fromBook;
 }
 
 export function sceneKind(level) {

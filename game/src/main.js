@@ -4,7 +4,7 @@ import { createAudio } from "./audio.js";
 import { connect } from "./rgs.js";
 import { MATH } from "./math-config.js";
 import { MANIFEST, detectArt } from "./manifest.js";
-import { boardWithoutGold, sceneKind, shouldReplaceMarkup, tierFromHundredths } from "./board-fx.js";
+import { boardWithoutGold, sceneKind, shouldReplaceMarkup, tierForEnd } from "./board-fx.js";
 import { BOARD_COLS, BOARD_ROWS, decodeBoard, goldenMarkup, symbolMarkup } from "./symbols.js";
 
 const params = new URLSearchParams(location.search);
@@ -72,6 +72,7 @@ let sessionStarted = 0;
 let slam = false;
 let turbo = false;
 let soundOn = true;
+let explicitMute = false;
 let anteOn = false;
 let autoLeft = 0;
 let stopOnFeature = true;
@@ -554,12 +555,22 @@ async function playEvents(events, token = roundToken) {
       case "setTotalWin":
         await countTo((event.amount / 100) * wagered);
         break;
-      case "bonusReveal":
+      case "bonusReveal": {
         mood("wink");
         setScene("super");
-        if (event.added) showAddedTumbles(event.added);
-        await waitGate(`<button class="panel pause" type="button" data-go aria-label="${copy.strings.deeper}"><img alt="" src="${MANIFEST.ui.panels.pause}" /><span class="panel-kicker">${copy.strings.deeper}</span><span class="panel-cta">+${event.added || 2}</span></button>`);
+        const added = Number(event.added) || 2;
+        const node = hudEl.querySelector("[data-fs-total]");
+        const next = (node ? Number(node.textContent) : 0) + added;
+        if (node) node.textContent = String(next);
+        const badge = document.createElement("div");
+        badge.className = "retrigger-banner";
+        badge.textContent = `${copy.strings.deeper} +${added}`;
+        stage.appendChild(badge);
+        audio.bell?.();
+        setTimeout(() => badge.remove(), 1800);
+        await wait(1800);
         break;
+      }
       case "freeSpinTrigger":
         feature = true;
         lastFeature = true;
@@ -579,7 +590,7 @@ async function playEvents(events, token = roundToken) {
         break;
       case "freeSpinEnd": {
         const amount = displayWin(event.amount);
-        const level = event.winLevel || tierFromHundredths(event.amount);
+        const level = tierForEnd(roundWinX, event);
         await countTo(amount, level || "nice");
         if (!cappedShown && level) {
           await ceremony(level, {
@@ -603,7 +614,7 @@ async function playEvents(events, token = roundToken) {
         cappedShown = true;
         break;
       case "finalWin": {
-        const level = event.winLevel || tierFromHundredths(event.amount);
+        const level = tierForEnd(roundWinX, event);
         await countTo(displayWin(event.amount), level || "nice");
         if (!feature && level) await ceremony(level);
         if (!feature) hudEl.replaceChildren();
@@ -618,6 +629,7 @@ async function playEvents(events, token = roundToken) {
 }
 
 let roundPayout = null;
+let roundWinX = 0;
 let roundOpen = false;
 const closedRounds = new Set();
 
@@ -738,6 +750,10 @@ function pendingEvents(round) {
 async function settle(round, token = roundToken) {
   const base = fromApi(round.amount || toApi(betAmount()));
   if (base > 0) wagered = base;
+  const pm = Number(round.payoutMultiplier);
+  if (Number.isFinite(pm) && pm > 0) roundWinX = pm > 10000 ? pm / 100 : pm;
+  else if (round.payout && round.amount) roundWinX = Number(round.payout) / Number(round.amount);
+  else roundWinX = 0;
   roundPayout = round.payout != null ? fromApi(round.payout) : null;
   const { skipped, rest } = pendingEvents(round);
   const lastBoard = [...skipped].reverse().find((event) => event.board);
@@ -948,7 +964,15 @@ function bind() {
   });
   const startSound = () => {
     document.querySelector("#sound-start")?.remove();
-    if (!soundOn) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try {
+      if (AC) {
+        if (!window.__leGoatyAudio) window.__leGoatyAudio = new AC();
+        if (window.__leGoatyAudio.state !== "running") void window.__leGoatyAudio.resume();
+      }
+    } catch { /* autoplay policies vary inside an iframe */ }
+    if (explicitMute) return;
+    soundOn = true;
     audio.setMuted(false);
     audio.unlock();
     ui.sound?.setAttribute("aria-pressed", "true");
@@ -1080,7 +1104,8 @@ function bind() {
     panel.querySelector("#music-vol")?.addEventListener("input", save);
     panel.querySelector("#tog-sound")?.addEventListener("click", () => {
       soundOn = !soundOn;
-      audio.setLevels({ sound: soundOn });
+      explicitMute = !soundOn;
+      audio.setLevels({ sound: soundOn, explicitMute });
       renderMeters();
       const label = soundOn ? copy.strings.soundOn : copy.strings.soundOff;
       panel.querySelector("#tog-sound").textContent = label;
@@ -1097,6 +1122,7 @@ function bind() {
     await settle({
       amount,
       payout: Math.round(amount * (data.payoutMultiplier || 0)),
+      payoutMultiplier: data.payoutMultiplier,
       active: false,
       state: data.state || [],
     });
@@ -1227,13 +1253,17 @@ async function boot() {
   const warming = preloadPanels();
   await detectArt();
   try {
-    const saved = JSON.parse(localStorage.getItem(AUDIO_KEY) || "{}");
-    if (typeof saved.soundOn === "boolean") soundOn = saved.soundOn;
-    if (!soundOn) document.querySelector("#sound-start")?.remove();
-    if (typeof saved.sfx === "number" || typeof saved.soundOn === "boolean") {
-      audio.setLevels({ sfx: saved.sfx, musicLevel: saved.music, sound: soundOn });
-    }
-  } catch { /* ignore */ }
+    const saved = JSON.parse(localStorage.getItem(AUDIO_KEY) || "null");
+    explicitMute = Boolean(saved && saved.explicitMute === true);
+    soundOn = !explicitMute;
+    audio.setMuted(!soundOn);
+    if (explicitMute) document.querySelector("#sound-start")?.remove();
+    if (saved && typeof saved.sfx === "number") audio.setLevels({ sfx: saved.sfx, musicLevel: saved.music });
+  } catch {
+    explicitMute = false;
+    soundOn = true;
+    audio.setMuted(false);
+  }
   requestAnimationFrame(frame);
   const applyOrient = () => {
     const box = document.documentElement.getBoundingClientRect();

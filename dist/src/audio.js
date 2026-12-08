@@ -55,17 +55,23 @@ export function createAudio() {
     return theme === which ? level : 0;
   }
 
+  function clampVol(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 0;
+    return Math.max(0, Math.min(1, n));
+  }
+
   function applyMusic() {
     if (fade) cancelAnimationFrame(fade);
-    const from = { base: music.base.volume, bonus: music.bonus.volume };
-    const to = { base: musicTarget("base"), bonus: musicTarget("bonus") };
+    const from = { base: clampVol(music.base.volume), bonus: clampVol(music.bonus.volume) };
+    const to = { base: clampVol(musicTarget("base")), bonus: clampVol(musicTarget("bonus")) };
     if (to.base > 0) music.base.play().catch(() => {});
     if (to.bonus > 0) music.bonus.play().catch(() => {});
     const began = performance.now();
     const step = (now) => {
       const t = Math.min(1, (now - began) / 700);
-      music.base.volume = from.base + (to.base - from.base) * t;
-      music.bonus.volume = from.bonus + (to.bonus - from.bonus) * t;
+      music.base.volume = clampVol(from.base + (to.base - from.base) * t);
+      music.bonus.volume = clampVol(from.bonus + (to.bonus - from.bonus) * t);
       if (t < 1) fade = requestAnimationFrame(step);
       else {
         fade = 0;
@@ -86,7 +92,7 @@ export function createAudio() {
     active.set(name, count + 1);
     const voice = node.cloneNode();
     voice.playbackRate = Math.max(0.5, Math.min(2, rate));
-    voice.volume = Math.max(0, Math.min(1, sfxVol));
+    voice.volume = clampVol(sfxVol);
     const release = () => active.set(name, Math.max(0, (active.get(name) || 1) - 1));
     voice.addEventListener("ended", release, { once: true });
     voice.play().catch(release);
@@ -116,14 +122,21 @@ export function createAudio() {
       muted = next;
       applyMusic();
     },
-    setLevels({ sfx, musicLevel, sound }) {
+    setLevels({ sfx, musicLevel, sound, explicitMute }) {
       if (typeof sfx === "number") sfxVol = sfx;
       if (typeof musicLevel === "number") musicVol = musicLevel;
       if (typeof sound === "boolean") muted = !sound;
       applyMusic();
       try {
-        localStorage.setItem("le-goaty-audio", JSON.stringify({ sfx: sfxVol, music: musicVol, soundOn: !muted }));
-      } catch { /* ignore */ }
+        const prev = JSON.parse(localStorage.getItem("le-goaty-audio") || "{}");
+        const chosen = typeof explicitMute === "boolean" ? explicitMute : prev.explicitMute === true;
+        localStorage.setItem("le-goaty-audio", JSON.stringify({
+          sfx: sfxVol,
+          music: musicVol,
+          soundOn: !muted,
+          explicitMute: chosen,
+        }));
+      } catch { /* iframe storage can be blocked */ }
     },
     click: () => play("click"),
     spin: () => play("spin"),

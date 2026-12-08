@@ -450,7 +450,8 @@ body.social #heist .heist-label {
 }
 .panel.intro .fs-count { top: 47%; left: 68%; }
 .panel.collect {
-  background: linear-gradient(180deg, #4a3018 0%, #c9a15b 62%, #6b4420 100%);
+  background: transparent;
+  width: min(86vw, 420px);
 }
 .panel.collect .panel-cta {
   background: linear-gradient(#fff1c4, #c4892f);
@@ -860,9 +861,15 @@ body.social .meter strong { font-variant-numeric: tabular-nums; }
 }
 .scene-mega .win-title, .scene-epic .win-title, .scene-max .win-title,
 .scene-mega .roll, .scene-epic .roll, .scene-max .roll { position: relative; z-index: 3; }
+#sound[aria-pressed="true"] img.off { display: none !important; }
+#sound[aria-pressed="false"] img.on { display: none !important; }
 .sound-start {
+  position: fixed; z-index: 80; top: 8px; right: 56px;
   border: 2px solid #e2c16a; background: #1a120e; color: #fff6e6;
-  border-radius: 999px; padding: 4px 10px; font-weight: 800; font-size: 12px;
+  border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13px;
+}
+html[data-orient="portrait"] .mascot {
+  width: 52px; top: auto; bottom: 4px; left: 0; z-index: 4;
 }
 .retrigger-banner {
   position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 9;
