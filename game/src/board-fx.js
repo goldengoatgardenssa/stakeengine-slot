@@ -48,6 +48,17 @@ export function tierForEnd(roundX, event) {
   return (TIER_RANK[fromRound] || 0) >= (TIER_RANK[fromBook] || 0) ? (fromRound || fromBook) : fromBook;
 }
 
+export function scatterCount(columns) {
+  if (!Array.isArray(columns)) return 0;
+  return columns.flat().filter((cell) => cell && (cell.name === "S" || cell.id === "S")).length;
+}
+
+/** Two clovers on the board, or a book anticipation flag, holds the reels. */
+export function shouldAnticipate(columns, flags) {
+  if ((flags || []).some((value) => Number(value) > 0)) return true;
+  return scatterCount(columns) >= 2;
+}
+
 export function sceneKind(level) {
   if (level === "mega") return "mega";
   if (level === "epic") return "epic";

@@ -54,14 +54,22 @@ export function decodeBoard(board) {
   return cols;
 }
 
+export const ATLAS_ORDER = ["W", "S", "C1", "C2", "C3", "M", "K", "H1", "H2", "H3", "H4", "H5", "L1", "L2", "L3", "L4"];
+
+export function glyphStyle(id) {
+  const index = Math.max(0, ATLAS_ORDER.indexOf(id));
+  const col = index % 4;
+  const row = Math.floor(index / 4);
+  return `${(col / 3) * 100}% ${(row / 3) * 100}%`;
+}
+
 export function symbolMarkup(cell) {
   const id = (cell && (cell.name || cell.id)) || "L4";
-  const art = MANIFEST.symbols[id] || MANIFEST.symbols.L4;
   const coin = cell?.coin
     ? `<b class="plate">${(cell.coin / 100).toFixed(cell.coin % 100 === 0 ? 0 : 1)}</b>`
     : "";
   const bell = cell?.bell ? `<b class="bell-num">${cell.bell}×</b>` : "";
-  return `<div class="sym sym-${id}"><img class="ly base" alt="" src="${art.base}" /><img class="ly glow" alt="" src="${art.glow}" /><img class="ly hi" alt="" src="${art.highlight}" />${coin}${bell}</div>`;
+  return `<div class="sym sym-${id}"><i class="glyph" style="background-position:${glyphStyle(id)}"></i><i class="shine"></i>${coin}${bell}</div>`;
 }
 
 export function goldenMarkup(level) {

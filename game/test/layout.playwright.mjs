@@ -87,6 +87,7 @@ const viewports = [
   { width: 360, height: 640 },
   { width: 390, height: 844 },
   { width: 1200, height: 675 },
+  { width: 1280, height: 720 },
 ];
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
@@ -96,8 +97,13 @@ try {
     const label = `${viewport.width}x${viewport.height}`;
     const page = await browser.newPage({ viewport, hasTouch: viewport.height > viewport.width });
     const missing = [];
+    const consoleErrors = [];
     page.on("response", (res) => {
       if (res.status() >= 400) missing.push(`${res.status()} ${res.url()}`);
+    });
+    page.on("pageerror", (error) => consoleErrors.push(String(error)));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
     });
     await page.goto(GAME, { waitUntil: "networkidle" });
     await page.locator("#loading").waitFor({ state: "detached" });
@@ -106,6 +112,7 @@ try {
     try {
       assertBoard(layout, label);
       assert.deepEqual(missing, [], `${label} 404s: ${missing.join(", ")}`);
+      assert.deepEqual(consoleErrors, [], `${label} console: ${consoleErrors.join(" | ")}`);
       const fonts = await page.evaluate(() => [...document.fonts].filter((face) => face.status === "error").map((face) => face.family));
       assert.deepEqual(fonts, [], `${label} font load errors`);
       if (viewport.height > viewport.width) {
@@ -141,6 +148,67 @@ try {
   }
   await page.locator(".retrigger-banner").waitFor({ state: "detached", timeout: 2500 });
   await page.close();
+
+  const shot = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const art = "/opt/cursor/artifacts";
+  shot.on("pageerror", (error) => failures.push(new Error(String(error))));
+  await shot.goto(GAME, { waitUntil: "networkidle" });
+  await shot.locator("#loading").waitFor({ state: "detached" });
+  await shot.locator("#reels .cell").nth(29).waitFor();
+  const sample = await shot.evaluate(async () => {
+    await Promise.all([...document.images].filter((img) => img.src).map((img) => img.decode().catch(() => {})));
+    const atlas = new Image();
+    atlas.src = "assets/art-v5/symbols/atlas.webp";
+    await atlas.decode().catch(() => {});
+    const seen = new Set();
+    let bytes = 0;
+    const add = (img) => {
+      if (!img || !img.currentSrc && !img.src) return;
+      const key = img.currentSrc || img.src;
+      if (seen.has(key) || !img.naturalWidth) return;
+      seen.add(key);
+      bytes += img.naturalWidth * img.naturalHeight * 4;
+    };
+    for (const img of document.images) add(img);
+    add(atlas);
+    for (const canvas of document.querySelectorAll("canvas")) bytes += canvas.width * canvas.height * 4;
+    const fps = await new Promise((resolve) => {
+      let frames = 0;
+      const start = performance.now();
+      const tick = (now) => {
+        frames += 1;
+        if (now - start < 1000) requestAnimationFrame(tick);
+        else resolve(frames);
+      };
+      requestAnimationFrame(tick);
+    });
+    return { bytes, textures: seen.size, fps };
+  });
+  console.log(JSON.stringify(sample));
+  if (fs.existsSync(art)) {
+    await shot.screenshot({ path: `${art}/le-goaty-1280x720.png` });
+    await shot.setViewportSize({ width: 320, height: 568 });
+    await shot.waitForTimeout(200);
+    await shot.screenshot({ path: `${art}/le-goaty-mobile-320.png` });
+    await shot.setViewportSize({ width: 390, height: 844 });
+    await shot.waitForTimeout(200);
+    await shot.screenshot({ path: `${art}/le-goaty-mobile-390.png` });
+    await shot.setViewportSize({ width: 1280, height: 720 });
+    for (const level of ["big", "mega", "epic", "legendary"]) {
+      await shot.evaluate((name) => window.__leGoatyTest.showWin(name), level);
+      await shot.locator(".win-scene").waitFor({ state: "visible" });
+      await shot.screenshot({ path: `${art}/le-goaty-win-${level}.png` });
+      await shot.evaluate(() => window.__leGoatyTest.clearFx());
+    }
+    await shot.evaluate(() => window.__leGoatyTest.armAnticipate());
+    await shot.screenshot({ path: `${art}/le-goaty-anticipation.png` });
+    await shot.evaluate(() => window.__leGoatyTest.armTumble());
+    await shot.screenshot({ path: `${art}/le-goaty-tumble.png` });
+    await shot.evaluate(() => window.__leGoatyTest.showIntro());
+    await shot.locator(".feature-sheet").waitFor({ state: "visible" });
+    await shot.screenshot({ path: `${art}/le-goaty-heist-intro.png` });
+  }
+  await shot.close();
 } finally {
   await browser.close();
 }

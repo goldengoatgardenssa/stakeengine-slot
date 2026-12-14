@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boardWithoutGold, goldLevel, sceneKind, shouldReplaceMarkup, tierForEnd, tierFromHundredths } from "../src/board-fx.js";
+import { boardWithoutGold, goldLevel, sceneKind, scatterCount, shouldAnticipate, shouldReplaceMarkup, tierForEnd, tierFromHundredths } from "../src/board-fx.js";
+import { easeOutCubic, titleSvg } from "../src/titles.js";
 import { decodeBoard } from "../src/symbols.js";
 import { mulberry32, playMode } from "../shared/engine.js";
 
@@ -13,6 +14,19 @@ test("win scenes follow the book multiplier, not only a preset label", () => {
   assert.equal(tierForEnd(14.9, { amount: 2300 }), "big");
   assert.equal(tierForEnd(0, { amount: 4000 }), "mega");
   assert.equal(tierForEnd(10000, {}), "legendary");
+});
+
+test("two clovers hold the reels, and the title card stays local", () => {
+  const board = [[{ name: "S" }, { name: "L1" }], [{ name: "S" }]];
+  assert.equal(scatterCount(board), 2);
+  assert.equal(shouldAnticipate(board, []), true);
+  assert.equal(shouldAnticipate([[{ name: "L1" }]], [0, 2]), true);
+  assert.equal(shouldAnticipate([[{ name: "L1" }]], [0, 0]), false);
+  assert.ok(easeOutCubic(1) === 1);
+  assert.ok(easeOutCubic(0.5) > 0.5);
+  const svg = titleSvg("Big win");
+  assert.equal(svg.includes("http"), false);
+  assert.equal(svg.includes("Big win"), true);
 });
 
 test("mega, epic, and max use different scenes", () => {

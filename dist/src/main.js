@@ -4,8 +4,9 @@ import { createAudio } from "./audio.js";
 import { connect } from "./rgs.js";
 import { MATH } from "./math-config.js";
 import { MANIFEST, detectArt } from "./manifest.js";
-import { boardWithoutGold, sceneKind, shouldReplaceMarkup, tierForEnd } from "./board-fx.js";
-import { BOARD_COLS, BOARD_ROWS, decodeBoard, goldenMarkup, symbolMarkup } from "./symbols.js";
+import { boardWithoutGold, sceneKind, shouldAnticipate, shouldReplaceMarkup, tierForEnd } from "./board-fx.js";
+import { easeOutCubic, titleSvg } from "./titles.js";
+import { BOARD_COLS, BOARD_ROWS, decodeBoard, glyphStyle, goldenMarkup, symbolMarkup } from "./symbols.js";
 
 const params = new URLSearchParams(location.search);
 const audio = createAudio();
@@ -82,6 +83,8 @@ let sessionLoss = 0;
 let lastFeature = false;
 let forceId = null;
 const particles = [];
+const particlePool = [];
+const MAX_PARTICLES = 150;
 
 function money(amount) {
   return formatMoney(amount, currency, social);
@@ -111,8 +114,41 @@ function selectServerAmount(apiValue) {
   betOverrideApi = Number(apiValue);
 }
 
+let balanceShown = 0;
+let balanceAnim = 0;
+
+function setBalance(next, animate = true) {
+  const target = Number(next) || 0;
+  const from = balanceShown;
+  balance = target;
+  if (balanceAnim) cancelAnimationFrame(balanceAnim);
+  if (!animate || reduce || Math.abs(target - from) < 0.009) {
+    balanceShown = target;
+    if (ui.balance) ui.balance.textContent = session?.replay ? "—" : money(balanceShown);
+    return;
+  }
+  const began = performance.now();
+  const duration = turbo ? 180 : 480;
+  const step = (now) => {
+    const t = Math.min(1, (now - began) / duration);
+    balanceShown = from + (target - from) * easeOutCubic(t);
+    if (ui.balance && !session?.replay) ui.balance.textContent = money(balanceShown);
+    if (t < 1) balanceAnim = requestAnimationFrame(step);
+    else balanceAnim = 0;
+  };
+  balanceAnim = requestAnimationFrame(step);
+}
+
+function bumpBet() {
+  const meter = ui.bet?.closest(".meter");
+  meter?.classList.remove("bump");
+  void meter?.offsetWidth;
+  meter?.classList.add("bump");
+  audio.click?.();
+}
+
 function renderMeters() {
-  ui.balance.textContent = session?.replay ? "—" : money(balance);
+  if (!balanceAnim) ui.balance.textContent = session?.replay ? "—" : money(balance);
   ui.win.textContent = money(winShown);
   const shown = anteOn && !session?.replay ? betAmount() * MATH.modes.ante.cost : betAmount();
   ui.bet.textContent = money(shown);
@@ -207,20 +243,22 @@ function mood(name) {
   if (mascotImg && mascotImg.getAttribute("src") !== pose) mascotImg.src = pose;
 }
 
-function ensureSceneArt() {
-  document.querySelectorAll(".scene[data-src]").forEach((img) => {
-    if (!img.getAttribute("src")) img.src = img.dataset.src;
-  });
-  if (document.documentElement.dataset.orient !== "portrait") {
-    document.querySelectorAll(".parallax[data-src]").forEach((img) => {
-      if (!img.getAttribute("src")) img.src = img.dataset.src;
-    });
-  }
+function mountSky() {
+  const img = document.querySelector("#sky-base");
+  if (!img) return;
+  const next = document.documentElement.dataset.orient === "portrait" ? img.dataset.port : img.dataset.land;
+  if (img.getAttribute("src") !== next) img.src = next;
 }
 
 function setScene(scene) {
   stage.dataset.scene = scene;
-  if (scene && scene !== "base") ensureSceneArt();
+  document.querySelectorAll(".scene").forEach((img) => {
+    const want = scene && scene !== "base" && img.classList.contains(scene);
+    if (want && !img.getAttribute("src")) img.src = img.dataset.src;
+    if (!want && img.getAttribute("src")) {
+      img.removeAttribute("src");
+    }
+  });
 }
 
 let veilGen = 0;
@@ -269,15 +307,18 @@ function puff(kind, x, y, count) {
   const art = kind === "confetti"
     ? sprites.confetti[Math.floor(Math.random() * sprites.confetti.length)]
     : sprites[kind];
-  for (let i = 0; i < count; i += 1) {
-    particles.push({
-      x, y,
-      vx: (Math.random() - 0.5) * (kind === "smoke" ? 1.2 : 6),
-      vy: kind === "smoke" ? -0.4 - Math.random() : -2 - Math.random() * 5,
-      life: kind === "smoke" ? 28 : 64,
-      img: art,
-      r: kind === "smoke" ? 18 : 10 + Math.random() * 8,
-    });
+  const room = MAX_PARTICLES - particles.length;
+  const n = Math.min(count, Math.max(0, room));
+  for (let i = 0; i < n; i += 1) {
+    const bit = particlePool.pop() || {};
+    bit.x = x;
+    bit.y = y;
+    bit.vx = (Math.random() - 0.5) * (kind === "smoke" ? 1.2 : 6);
+    bit.vy = kind === "smoke" ? -0.4 - Math.random() : -2 - Math.random() * 5;
+    bit.life = kind === "smoke" ? 28 : 64;
+    bit.img = art;
+    bit.r = kind === "smoke" ? 18 : 10 + Math.random() * 8;
+    particles.push(bit);
   }
 }
 
@@ -287,19 +328,31 @@ function burst(x, y, count) {
 
 function fountain() {
   const width = fx.clientWidth || 600;
-  puff("coin", width * 0.5, (fx.clientHeight || 400) * 0.62, 28);
+  puff("coin", width * 0.5, (fx.clientHeight || 400) * 0.62, 18);
 }
 
 function confetti() {
   const width = fx.clientWidth || 600;
-  puff("confetti", width * 0.5, 40, 24);
+  puff("confetti", width * 0.5, 40, 14);
 }
 
 function frame() {
-  const width = fx.clientWidth;
-  const height = fx.clientHeight;
-  if (fx.width !== width) fx.width = width;
-  if (fx.height !== height) fx.height = height;
+  if (document.hidden) {
+    fx.width = 1;
+    fx.height = 1;
+    fx._raf = 0;
+    return;
+  }
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const width = fx.clientWidth || 0;
+  const height = fx.clientHeight || 0;
+  const bw = Math.max(1, Math.round(width * dpr));
+  const bh = Math.max(1, Math.round(height * dpr));
+  if (fx.width !== bw || fx.height !== bh) {
+    fx.width = bw;
+    fx.height = bh;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
   for (let i = particles.length - 1; i >= 0; i -= 1) {
     const bit = particles[i];
@@ -315,11 +368,17 @@ function frame() {
       ctx.arc(bit.x, bit.y, 3, 0, Math.PI * 2);
       ctx.fill();
     }
-    if (bit.life <= 0) particles.splice(i, 1);
+    if (bit.life <= 0) {
+      particles.splice(i, 1);
+      particlePool.push(bit);
+    }
   }
   ctx.globalAlpha = 1;
-  requestAnimationFrame(frame);
+  fx._raf = requestAnimationFrame(frame);
 }
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !fx._raf) fx._raf = requestAnimationFrame(frame);
+});
 
 let countGen = 0;
 
@@ -354,7 +413,7 @@ async function countTo(target, level = "nice") {
     const step = (now) => {
       if (settled) return;
       const t = Math.min(1, (now - began) / duration);
-      winShown = start + (target - start) * t;
+      winShown = start + (target - start) * easeOutCubic(t);
       ui.win.textContent = money(winShown);
       const tick = Math.floor(t * 12);
       if (tick !== ticks) {
@@ -394,7 +453,7 @@ const TIER_COPY = {
 const TIER_RAIN = { nice: 10, big: 18, mega: 32, epic: 46, legendary: 60, loot: 40 };
 
 function sceneHtml(level, label, pose, sun) {
-  const title = `<b class="win-title">${label}</b><strong class="roll">${money(winShown)}</strong>`;
+  const title = `${titleSvg(label)}<strong class="roll" data-roll>${money(0)}</strong>`;
   const kind = sceneKind(level);
   if (kind === "mega") {
     return `<div class="win-scene scene-mega" data-tier="mega"><img class="vault" alt="" src="assets/art-v5/background/landscape/bg_bonus_vault.webp" /><div class="door"></div><i class="ingot a"></i><i class="ingot b"></i><i class="ingot c"></i><i class="ingot d"></i><i class="ingot e"></i><img class="goat" alt="" src="${MANIFEST.mascot.shock}" />${title}</div>`;
@@ -413,14 +472,14 @@ async function ceremony(level, options = {}) {
   if (!label) return;
   const gen = ++veilGen;
   const kind = sceneKind(level);
-  const heavy = kind !== "standard";
+  const heavy = kind === "mega" || kind === "epic" || kind === "max";
   if (heavy) {
     mood(kind === "max" ? "hero" : kind === "epic" ? "celebrate" : "shock");
     confetti();
-    stage.classList.add("shake", "big-win");
+    stage.classList.add(kind === "standard" ? "shake" : "shake-hard", "big-win");
   } else {
     mood("celebrate");
-    stage.classList.add("big-win");
+    stage.classList.add("shake", "big-win");
   }
   const drops = TIER_RAIN[level] || 12;
   for (let i = 0; i < Math.ceil(drops / 12); i += 1) {
@@ -429,22 +488,40 @@ async function ceremony(level, options = {}) {
   audio.win(level);
   const pose = MANIFEST.mascot.celebrate;
   const sun = MANIFEST.ui.sunbursts[level] || MANIFEST.ui.sunbursts.big;
+  const target = Number.isFinite(options.amount) ? options.amount : winShown;
   veilEl.classList.remove("hidden");
   veilEl.innerHTML = sceneHtml(level, label, pose, sun);
+  const roll = veilEl.querySelector("[data-roll]");
+  const began = performance.now();
+  const duration = slam || reduce ? 40 : turbo ? 280 : kind === "max" ? 1600 : kind === "epic" ? 1300 : 900;
   await new Promise((resolve) => {
     let settled = false;
     const done = () => {
       if (settled) return;
       settled = true;
+      if (roll) roll.textContent = money(target);
       resolve();
     };
     veilEl.addEventListener("pointerdown", done);
-    setTimeout(done, slam || reduce ? 180 : level === "legendary" ? 2400 : 1500);
+    const step = (now) => {
+      if (settled) return;
+      const t = Math.min(1, (now - began) / duration);
+      if (roll) roll.textContent = money(target * easeOutCubic(t));
+      if (t < 1) requestAnimationFrame(step);
+      else done();
+    };
+    requestAnimationFrame(step);
+  });
+  const hold = slam || reduce ? 80 : kind === "max" ? 700 : 420;
+  await new Promise((resolve) => {
+    const done = () => resolve();
+    veilEl.addEventListener("pointerdown", done, { once: true });
+    setTimeout(done, hold);
   });
   if (gen !== veilGen) return;
   veilEl.classList.add("hidden");
   veilEl.innerHTML = "";
-  stage.classList.remove("shake", "big-win");
+  stage.classList.remove("shake", "shake-hard", "big-win");
   mood("idle");
 }
 
@@ -465,29 +542,39 @@ async function playEvents(events, token = roundToken) {
     switch (event.type) {
       case "reveal":
       case "tumbleBoard": {
-        clearWins();
         const columns = decodeBoard(event.board);
         const bells = columns.flat().filter((cell) => cell.name === "M").length;
-        const scatterHot = (event.anticipation || []).some((value) => value > 0);
-        if ((bells >= 2 || scatterHot) && !slam && !reduce) {
+        const hold = shouldAnticipate(columns, event.anticipation) || bells >= 2;
+        if (event.type === "tumbleBoard" && reelsEl.querySelector(".win") && !slam && !reduce) {
+          reelsEl.querySelectorAll(".win").forEach((node) => node.classList.add("vanish"));
+          await wait(turbo ? 70 : 180);
+        }
+        clearWins();
+        if (hold && !slam && !reduce) {
           stage.classList.add("anticipate");
           mood("anticipate");
           audio.riser?.();
-          await wait(turbo ? 120 : 520);
-          stage.classList.remove("anticipate");
+          await wait(turbo ? 140 : 680);
         }
         paintGrid(event.board, event.type === "tumbleBoard");
+        const scatters = [];
+        columns.forEach((column, reel) => column.forEach((cell, row) => {
+          if (cell.name === "S") scatters.push(cellEl(reel, row));
+        }));
+        scatters.forEach((node) => node?.classList.add("scatter"));
+        if (scatters.length) audio.bell?.();
         if (event.type === "tumbleBoard") {
           audio.tumble();
           puff("smoke", (fx.clientWidth || 400) * 0.55, (fx.clientHeight || 400) * 0.62, 10);
         } else audio.land();
-        if (scatterHot) {
+        if (hold) {
           mood("anticipate");
           columns.forEach((column, reel) => {
-            if (event.anticipation[reel]) column.forEach((_, row) => cellEl(reel, row)?.classList.add("hot"));
+            const flagged = event.anticipation?.[reel] || column.some((cell) => cell.name === "S");
+            if (flagged) column.forEach((_, row) => cellEl(reel, row)?.classList.add("hot"));
           });
         }
-        await wait(event.type === "tumbleBoard" ? 320 : 200);
+        await wait(event.type === "tumbleBoard" ? (turbo ? 140 : 380) : (turbo ? 90 : 220));
         reelsEl.querySelectorAll(".hot").forEach((node) => node.classList.remove("hot"));
         stage.classList.remove("anticipate");
         if (token === roundToken) reconcile(event.board);
@@ -576,7 +663,7 @@ async function playEvents(events, token = roundToken) {
         audio.setTheme("bonus");
         audio.feature();
         mood("hero");
-        await waitGate(`<button class="panel intro" type="button" data-go aria-label="${copy.strings.startHeist}"><img alt="" src="${MANIFEST.ui.panels.intro}" /><span class="panel-kicker">${copy.strings.freespins}</span><b class="fs-count">${event.totalFs}</b><span class="panel-cta">${copy.strings.startHeist}</span></button>`);
+        await waitGate(heistSheet("intro", event.totalFs, copy.strings.startHeist));
         break;
       case "freeSpinRetrigger":
         showAddedTumbles(event.added, event.totalFs);
@@ -592,12 +679,13 @@ async function playEvents(events, token = roundToken) {
         if (!cappedShown && level) {
           await ceremony(level, {
             loot: true,
+            amount,
             label: level === "legendary" ? copy.strings.max : undefined,
           });
         }
         mood("toss");
         audio.collect?.();
-        await waitGate(`<button class="panel collect" type="button" data-go aria-label="${copy.strings.collect}"><img alt="" src="${MANIFEST.ui.panels.collect}" /><b class="panel-amount">${money(amount)}</b><span class="panel-cta">${copy.strings.collect}</span></button>`);
+        await waitGate(heistSheet("collect", money(amount), copy.strings.collect));
         stage.classList.remove("feature");
         setScene("base");
         audio.setTheme("base");
@@ -607,13 +695,13 @@ async function playEvents(events, token = roundToken) {
         break;
       }
       case "wincap":
-        await ceremony("legendary", { label: copy.strings.max, loot: feature });
+        await ceremony("legendary", { label: copy.strings.max, loot: feature, amount: winShown });
         cappedShown = true;
         break;
       case "finalWin": {
         const level = tierForEnd(roundWinX, event);
         await countTo(displayWin(event.amount), level || "nice");
-        if (!feature && level) await ceremony(level);
+        if (!feature && level) await ceremony(level, { amount: displayWin(event.amount) });
         if (!feature) hudEl.replaceChildren();
         break;
       }
@@ -649,9 +737,44 @@ function showAddedTumbles(added, total) {
   showRetriggerBanner(`+${added} tumbles`, 1400);
 }
 
+function heistSheet(kind, value, cta) {
+  const img = kind === "collect" ? MANIFEST.ui.panels.collect : MANIFEST.ui.panels.intro;
+  const title = kind === "collect" ? copy.strings.vaultLoot : copy.strings.freespins;
+  const figure = kind === "collect" ? `<b class="panel-amount">${value}</b>` : `<b class="fs-count">${value}</b>`;
+  const klass = kind === "collect" ? "collect" : "intro";
+  return `<button class="panel ${klass} feature-sheet" type="button" data-go aria-label="${cta}"><img alt="" src="${img}" />${titleSvg(title)}${figure}<span class="panel-cta">${cta}</span></button>`;
+}
+
 window.__leGoatyTest = {
   showRetrigger(text = "The vault goes deeper +2") {
     showRetriggerBanner(text, 1800);
+  },
+  showWin(level = "big") {
+    const labels = { big: "Big win", mega: "Mega win", epic: "Epic win", legendary: "Max win" };
+    void ceremony(level, { amount: 48, label: labels[level] || labels.big });
+  },
+  armAnticipate() {
+    stage.classList.add("anticipate");
+    document.querySelectorAll(".cell").forEach((cell, index) => {
+      if (index < 2) cell.classList.add("scatter", "hot");
+    });
+  },
+  armTumble() {
+    document.querySelectorAll(".cell").forEach((cell, index) => {
+      cell.classList.add(index % 2 ? "drop" : "land");
+      cell.style.animationDelay = `${(index % 6) * 28}ms`;
+    });
+  },
+  showIntro() {
+    veilEl.classList.remove("hidden");
+    veilEl.innerHTML = heistSheet("intro", 8, copy.strings.startHeist);
+  },
+  clearFx() {
+    veilGen += 1;
+    stage.classList.remove("anticipate", "shake", "shake-hard", "big-win");
+    veilEl.classList.add("hidden");
+    veilEl.innerHTML = "";
+    document.querySelectorAll(".cell").forEach((cell) => cell.classList.remove("scatter", "hot", "drop", "land", "win", "vanish"));
   },
 };
 
@@ -668,14 +791,14 @@ async function finishActiveRound(round) {
   closedRounds.add(key);
   try {
     const ended = await session.client.endRound();
-    if (ended?.balance) balance = fromApi(ended.balance.amount);
+    if (ended?.balance) setBalance(fromApi(ended.balance.amount));
     roundOpen = false;
   } catch (error) {
     if (roundClosed(error)) {
       roundOpen = false;
       if (session.client.balance) {
         const fresh = await session.client.balance().catch(() => null);
-        if (fresh?.balance) balance = fromApi(fresh.balance.amount);
+        if (fresh?.balance) setBalance(fromApi(fresh.balance.amount));
       }
     } else {
       closedRounds.delete(key);
@@ -817,7 +940,7 @@ async function doSpin(nextMode) {
     forceId = null;
     const data = await session.client.play({ amount, mode: nextMode, currency, force });
     played = data.round;
-    balance = fromApi(data.balance.amount);
+    setBalance(fromApi(data.balance.amount));
     renderMeters();
     await settle(data.round, token);
     net += winShown;
@@ -826,7 +949,7 @@ async function doSpin(nextMode) {
       try {
         const auth = await session.client.authenticate();
         if (auth?.round?.active) {
-          if (auth.balance) balance = fromApi(auth.balance.amount);
+          if (auth.balance) setBalance(fromApi(auth.balance.amount));
           restoreRound(auth.round);
           await settle(auth.round, token);
           spinning = false;
@@ -926,9 +1049,10 @@ function infoHtml() {
   const payHead = `<div class="pay-row head"><span></span><span>${s.tabPay}</span><b>5</b><b>8</b><b>12</b></div>`;
   const stakeNow = betAmount() || 1;
   const payCell = (hundredths) => `<b><span class="x">${(hundredths / 100).toFixed(2)}×</span><span class="amt">${money((hundredths / 100) * stakeNow)}</span></b>`;
-  const pay = Object.entries(MATH.paytable).map(([id, pays]) => `<div class="pay-row"><img alt="" src="assets/art-v5/symbols/${id}.webp" /><span>${copy.symbols[id].name}</span>${payCell(pays[5])}${payCell(pays[8])}${payCell(pays[12])}</div>`).join("");
-  const scatter = `<div class="pay-row"><img alt="" src="assets/art-v5/symbols/S.webp" /><span>${copy.symbols.S.name}</span>${payCell(50)}${payCell(200)}${payCell(500)}</div>`;
-  const feature = (src, title, text) => `<article class="feature-card"><img alt="" src="${src}" /><div><b>${title}</b><p>${text}</p></div></article>`;
+  const glyph = (id) => `<i class="glyph pay" style="background-position:${glyphStyle(id)}"></i>`;
+  const pay = Object.entries(MATH.paytable).map(([id, pays]) => `<div class="pay-row">${glyph(id)}<span>${copy.symbols[id].name}</span>${payCell(pays[5])}${payCell(pays[8])}${payCell(pays[12])}</div>`).join("");
+  const scatter = `<div class="pay-row">${glyph("S")}<span>${copy.symbols.S.name}</span>${payCell(50)}${payCell(200)}${payCell(500)}</div>`;
+  const feature = (id, title, text) => `<article class="feature-card">${glyph(id)}<div><b>${title}</b><p>${text}</p></div></article>`;
   const heist = (mode, title, text) => {
     const cost = MATH.modes[mode].cost;
     return `<article class="feature-card"><img alt="" src="${MANIFEST.ui.cards[mode]}" /><div><b>${title}</b><p>${money(stakeNow * cost)} · ${cost}×. ${text}</p></div></article>`;
@@ -946,11 +1070,11 @@ function infoHtml() {
     <div class="book-body">
     <section data-page="pay"><h3>${s.tabPay}</h3>${payHead}${pay}${scatter}</section>
     <section class="hidden" data-page="features"><h3>${s.tabFeatures}</h3>
-      ${feature("assets/art-v5/symbols/W.webp", copy.symbols.W.name, "Joins any cluster except clovers, coins, bells and the sack.")}
-      ${feature("assets/art-v5/symbols/C3.webp", "Coins", "Bronze, silver and gold show a value.")}
-      ${feature("assets/art-v5/symbols/K.webp", copy.symbols.K.name, "Gathers every coin on the grid.")}
-      ${feature("assets/art-v5/symbols/M.webp", copy.symbols.M.name, "Multiplies that tumble, up to 15× with golden glow.")}
-      ${feature("assets/art-v5/symbols/golden_square_L2.webp", "Golden cells", "Winning cells glow. Super and Epic keep them.")}
+      ${feature("W", copy.symbols.W.name, "Joins any cluster except clovers, coins, bells and the sack.")}
+      ${feature("C3", "Coins", "Bronze, silver and gold show a value.")}
+      ${feature("K", copy.symbols.K.name, "Gathers every coin on the grid.")}
+      ${feature("M", copy.symbols.M.name, "Multiplies that tumble, up to 15× with golden glow.")}
+      ${feature("H1", "Golden cells", "Winning cells glow. Super and Epic keep them.")}
     </section>
     <section class="hidden" data-page="heists"><h3>${s.tabHeists}</h3>
       ${heist("bonus", "Normal", "Starts with 8 tumbles. About 8 in 100 add 2 more and keep golden cells.")}
@@ -1000,10 +1124,12 @@ function bind() {
   ui.spin.addEventListener("click", () => doSpin(anteOn ? "ante" : "base"));
   ui.dec.addEventListener("click", () => {
     if (betIndex > 0) betIndex -= 1;
+    bumpBet();
     renderMeters();
   });
   ui.inc.addEventListener("click", () => {
     if (betIndex < (session.betLevels || []).length - 1) betIndex += 1;
+    bumpBet();
     renderMeters();
   });
   ui.turbo.addEventListener("click", () => {
@@ -1225,7 +1351,7 @@ function loadSprites() {
   add("spark", MANIFEST.particles.spark);
   add("smoke", MANIFEST.particles.smoke);
   add("clover", MANIFEST.particles.clover);
-  sprites.confetti = MANIFEST.particles.confetti.map((src) => {
+  sprites.confetti = MANIFEST.particles.confetti.slice(0, 2).map((src) => {
     const img = new Image();
     img.src = src;
     return img;
@@ -1290,7 +1416,7 @@ async function boot() {
   const applyOrient = () => {
     const box = document.documentElement.getBoundingClientRect();
     document.documentElement.dataset.orient = box.height > box.width * 1.05 ? "portrait" : "landscape";
-    ensureSceneArt();
+    mountSky();
     reconcile();
   };
   applyOrient();
@@ -1310,7 +1436,8 @@ async function boot() {
     return;
   }
   currency = session.currency || params.get("currency") || "USD";
-  balance = session.balance || 0;
+  setBalance(session.balance || 0, false);
+  mountSky();
   const levels = session.betLevels || [];
   if (!session.replay && !levels.length) {
     showError(copy.strings.connectFail);
@@ -1335,9 +1462,7 @@ async function boot() {
   const hold = 700 - (performance.now() - bootAt);
   if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold));
   document.querySelector("#loading")?.remove();
-  const warmScenes = () => ensureSceneArt();
-  if (typeof requestIdleCallback === "function") requestIdleCallback(warmScenes);
-  else setTimeout(warmScenes, 500);
+  mountSky();
   if (session.resume) {
     locked = true;
     try {

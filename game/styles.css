@@ -1,21 +1,20 @@
 @font-face {
-  font-family: Cinzel;
-  src: url("assets/fonts/Cinzel.ttf") format("truetype");
+  font-family: "Goaty Display";
+  src: url("assets/fonts/GoatyDisplay.woff2") format("woff2");
   font-weight: 400 900;
-  font-display: optional;
-  size-adjust: 100%;
+  font-display: swap;
 }
 @font-face {
-  font-family: "Liberation Sans";
-  src: url("assets/fonts/LiberationSans-Regular.ttf") format("truetype");
+  font-family: "Goaty UI";
+  src: url("assets/fonts/GoatyUI-Regular.woff2") format("woff2");
   font-weight: 400;
-  font-display: optional;
+  font-display: swap;
 }
 @font-face {
-  font-family: "Liberation Sans";
-  src: url("assets/fonts/LiberationSans-Bold.ttf") format("truetype");
+  font-family: "Goaty UI";
+  src: url("assets/fonts/GoatyUI-Bold.woff2") format("woff2");
   font-weight: 700;
-  font-display: optional;
+  font-display: swap;
 }
 :root {
   --ink: #1a120e;
@@ -27,7 +26,7 @@
   --berry: #8a3450;
   --snow: #f7f1e4;
   color: var(--snow);
-  font-family: "Liberation Sans", "Liberation Fallback", Palatino, Georgia, sans-serif;
+  font-family: "Goaty UI";
   background: #071512;
 }
 * { box-sizing: border-box; }
@@ -93,7 +92,7 @@ button { font: inherit; cursor: pointer; }
 .lights {
   position: absolute; left: 8%; right: 8%; top: 42%; height: 8px;
   background: radial-gradient(circle, #ffe7a3 0 3px, transparent 4px) 0 0 / 28px 8px repeat-x;
-  filter: drop-shadow(0 0 6px #e2b15a);
+  box-shadow: 0 0 0 0 transparent;
   animation: flicker 1.6s steps(2) infinite;
 }
 .smoke {
@@ -103,7 +102,7 @@ button { font: inherit; cursor: pointer; }
 }
 .mascot {
   position: absolute; left: 1%; bottom: 6%; width: min(18%, 180px); z-index: 5;
-  filter: drop-shadow(4px 8px 0 rgba(0,0,0,0.35));
+  box-shadow: none;
   pointer-events: none;
 }
 .mascot.idle .goat-svg { animation: bob 2.6s ease-in-out infinite; }
@@ -287,7 +286,7 @@ button { font: inherit; cursor: pointer; }
 @keyframes drop { from { transform: translateY(-40%); } }
 @keyframes pop { 40% { transform: scale(1.12); } }
 @keyframes slam { 40% { transform: scale(1.2); } }
-@keyframes shimmer { 50% { filter: brightness(1.25); } }
+@keyframes shimmer { 50% { opacity: 0.75; } }
 @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
 @keyframes spin { to { transform: rotate(1turn); } }
 html[data-orient="portrait"] {
@@ -354,7 +353,8 @@ body.social #heist .heist-label {
   background: var(--cream); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; font-weight: 800;
 }
 .sky { background: #12323c; }
-.painted, .scene { display: none; }
+.painted { display: block; }
+.scene { display: none; }
 .stage[data-scene="vault"] .parallax, .stage[data-scene="super"] .parallax { display: none; }
 .stage[data-scene="vault"] .scene.vault, .stage[data-scene="super"] .scene.super { display: block; }
 .lights {
@@ -363,7 +363,7 @@ body.social #heist .heist-label {
   animation: flicker 1.4s steps(2) infinite;
 }
 .mascot { width: min(22%, 220px); left: 0; bottom: 0; z-index: 5; }
-.mascot img { width: 100%; height: auto; display: block; filter: drop-shadow(0 12px 0 rgba(0,0,0,0.25)); }
+.mascot img { width: 100%; height: auto; display: block; }
 .mascot.idle img { animation: bob 2.8s ease-in-out infinite; transform-origin: 50% 90%; }
 .mascot.anticipate img { animation: crouch 0.45s ease-in-out infinite; }
 .mascot.celebrate img { animation: hop 0.6s ease; }
@@ -507,7 +507,7 @@ html[data-orient="portrait"] {
   color: #e2c16a; font-size: 12px; margin-bottom: 8px;
 }
 .loading b {
-  display: block; font-family: Cinzel, "Cinzel Fallback", Georgia, serif; color: #fff6e6;
+  display: block; font-family: "Goaty Display"; color: #fff6e6;
   font-size: clamp(36px, 6vw, 72px); letter-spacing: 0.08em; text-shadow: 0 4px 0 #1a120e;
 }
 .splash-copy p { color: #ffe7a3; max-width: 36rem; line-height: 1.45; }
@@ -519,7 +519,7 @@ html[data-orient="portrait"] {
 .loading .load-logo { height: 64px; width: auto; display: block; margin-bottom: 8px; }
 .splash-goat {
   width: min(38vw, 420px); height: auto; justify-self: end; align-self: end;
-  filter: drop-shadow(0 16px 0 rgba(0,0,0,0.35));
+  box-shadow: none;
 }
 html[data-orient="portrait"] .loading { grid-template-columns: 1fr; padding: 8vh 6vw; }
 html[data-orient="portrait"] .splash-goat { width: min(70vw, 260px); justify-self: center; }
@@ -555,7 +555,7 @@ html[data-orient="portrait"] .splash-goat { width: min(70vw, 260px); justify-sel
     radial-gradient(circle at 54% 66%, #fff1c4 0 8px, transparent 9px),
     radial-gradient(circle at 70% 50%, #c4892f 0 12px, transparent 13px),
     radial-gradient(circle at 84% 68%, #ffe08a 0 8px, transparent 9px);
-  filter: drop-shadow(0 4px 0 #1a1008);
+  box-shadow: 0 4px 0 #1a1008;
 }
 .stage.big-win .fx, .stage.feature .fx { z-index: 8; }
 .pay-row b { display: grid; justify-items: end; line-height: 1.15; }
@@ -571,7 +571,7 @@ body.blocked #app { pointer-events: none; }
 .error-card, .book { text-align: left; }
 .book-banner { width: 100%; height: 72px; object-fit: cover; border-radius: 12px; display: block; }
 .book h2, .error-card h1, .settings h2, .win-title {
-  font-family: Cinzel, "Cinzel Fallback", Georgia, serif; letter-spacing: 0.06em; margin: 8px 0;
+  font-family: "Goaty Display"; letter-spacing: 0.06em; margin: 8px 0;
 }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .tabs button {
@@ -602,13 +602,13 @@ body.blocked #app { pointer-events: none; }
 .plus-award {
   position: absolute; right: 18px; top: 18px; z-index: 8;
   background: #f6de9a; color: #3a220c; border: 3px solid #3a220c; border-radius: 999px;
-  padding: 4px 10px; font-family: Cinzel, "Cinzel Fallback", Georgia, serif; font-size: 22px;
+  padding: 4px 10px; font-family: "Goaty Display"; font-size: 22px;
   animation: pop 0.7s ease;
 }
-.art-card .tier { font-family: Cinzel, "Cinzel Fallback", Georgia, serif; letter-spacing: 0.08em; }
+.art-card .tier { font-family: "Goaty Display"; letter-spacing: 0.08em; }
 .panel-kicker, .panel-cta, .win-title {
   position: absolute; left: 8%; right: 8%; text-align: center; color: #fff6e6;
-  font-family: Cinzel, "Cinzel Fallback", Georgia, serif; text-shadow: 0 3px 0 #1a120e;
+  font-family: "Goaty Display"; text-shadow: 0 3px 0 #1a120e;
 }
 .panel-kicker { top: 12%; font-size: clamp(18px, 3vw, 34px); }
 .panel-cta { bottom: 8%; font-size: clamp(16px, 2.4vw, 28px); }
@@ -640,14 +640,14 @@ body.blocked #app { pointer-events: none; }
 .plaque { position: relative; flex: none; }
 .plaque-title {
   position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: Cinzel, "Cinzel Fallback", Georgia, serif; font-weight: 700;
+  font-family: "Goaty Display"; font-weight: 700;
   color: #f6de9a; letter-spacing: 0.12em; text-transform: uppercase;
   font-size: clamp(16px, 2.2vw, 28px);
   text-shadow: 0 1px 0 #fff4cc, 0 2px 0 #8a6420, 0 4px 0 #3d280c;
   pointer-events: none;
 }
 .book h3 {
-  font-family: Cinzel, "Cinzel Fallback", Georgia, serif; color: #6a4514; letter-spacing: 0.08em;
+  font-family: "Goaty Display"; color: #6a4514; letter-spacing: 0.08em;
   margin: 8px 0 6px; border-bottom: 2px solid #c9a15b; padding-bottom: 4px;
 }
 .pay-row { border-bottom: 1px solid rgba(168, 124, 42, 0.45); padding: 3px 0; }
@@ -691,7 +691,7 @@ body.blocked #app { pointer-events: none; }
 }
 .betbar .meter strong {
   color: #fff8e6;
-  font-family: Cinzel, "Cinzel Fallback", Georgia, serif;
+  font-family: "Goaty UI";
   font-size: clamp(20px, 1.6vw, 30px);
   text-shadow: 0 2px 0 #000;
 }
@@ -706,7 +706,7 @@ body.blocked #app { pointer-events: none; }
 .betbar .img-btn img { height: 54px; }
 #heist img { height: 68px; width: auto; }
 .img-btn.spin img { height: 116px; }
-.img-btn.spin:hover img { filter: drop-shadow(0 0 14px #ffd56a); }
+.img-btn.spin:hover img { transform: scale(1.03); }
 @media (min-width: 1400px) {
   .img-btn.spin img { height: 128px; }
   .betbar .meter { min-width: 180px; }
@@ -855,7 +855,7 @@ body.social .meter strong { font-variant-numeric: tabular-nums; }
 .scene-max .cap-plaque {
   position: relative; z-index: 2; margin-top: -18px;
   background: #1a120e; color: #ffe7a3; border: 3px solid #fff6e6; border-radius: 12px;
-  padding: 4px 16px; font-family: Cinzel, "Cinzel Fallback", Georgia, serif;
+  padding: 4px 16px; font-family: "Goaty UI";
   font-size: clamp(22px, 4vw, 48px); letter-spacing: 0.08em;
 }
 .scene-mega .win-title, .scene-epic .win-title, .scene-max .win-title,
@@ -939,9 +939,8 @@ html[data-orient="portrait"] #auto:not(:disabled):not(:active)[aria-pressed="fal
 html[data-orient="portrait"] #heist:not(:disabled):not(:active) img.hover,
 html[data-orient="portrait"] #auto:not(:disabled):not(:active)[aria-pressed="false"] img.off.hover {
   display: block;
-  filter: saturate(1.4) contrast(1.22) brightness(1.06);
 }
-#heist:disabled, #auto:disabled { filter: grayscale(0.65) brightness(0.72); }
+#heist:disabled, #auto:disabled { opacity: 0.45; }
 #ante .ante-state { display: none; }
 html[data-orient="portrait"] #ante { display: inline-grid; }
 html[data-orient="portrait"] #ante img { display: none !important; }
@@ -974,7 +973,7 @@ html[data-orient="portrait"] #ante[aria-pressed="true"] .ante-state {
   background: linear-gradient(#fff1a8, #f0b429);
   box-shadow: 0 0 0 2px #fff6c8, 0 0 12px rgba(255, 213, 106, 0.95), inset 0 1px 0 #fff;
 }
-#ante[aria-pressed="false"] img.off { filter: saturate(1.4) contrast(1.2) brightness(1.14); }
+#ante[aria-pressed="false"] img.off { opacity: 1; }
 .preview-note {
   position: absolute;
   top: 8px;
@@ -1006,7 +1005,7 @@ html[data-orient="portrait"] #ante[aria-pressed="true"] .ante-state {
   position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 20;
   pointer-events: none;
   background: #f6de9a; color: #2a1608; border: 4px solid #2a1608; border-radius: 16px;
-  padding: 8px 18px; font-family: Cinzel, Georgia, serif;
+  padding: 8px 18px; font-family: "Goaty Display";
   font-size: clamp(18px, 4vw, 40px); animation: pop 0.45s ease;
   box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
 }
@@ -1017,4 +1016,65 @@ html[data-orient="portrait"] .topbar { height: 100%; overflow: hidden; }
   .art-card { flex-direction: row; align-items: center; text-align: left; gap: 8px; }
   .art-card img { width: 72px; max-height: 88px; flex: none; }
   .art-card span, .art-card b { text-align: left; }
+}
+.glyph {
+  position: absolute;
+  inset: 4%;
+  background: url("assets/art-v5/symbols/atlas.webp") no-repeat;
+  background-size: 400% 400%;
+}
+.glyph.pay { position: relative; inset: auto; width: 36px; height: 36px; display: block; }
+.shine {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(110deg, transparent 36%, rgba(255,255,255,0.7) 50%, transparent 64%);
+}
+.sym-W .glyph, .sym-S .glyph, .sym-H1 .glyph, .sym-H2 .glyph, .sym-H3 .glyph, .sym-H4 .glyph, .sym-H5 .glyph {
+  animation: breathe 2.8s ease-in-out infinite;
+}
+@keyframes breathe { 50% { transform: scale(1.045); } }
+.cell.win .shine { animation: sweep 0.45s ease; opacity: 1; }
+.cell.drop .glyph { animation: tumble-drop 0.42s cubic-bezier(.2, .7, .2, 1) backwards; }
+.cell.land::after {
+  content: "";
+  position: absolute; left: 18%; right: 18%; bottom: 1px; height: 7px; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(255, 230, 170, 0.75), transparent 70%);
+  animation: dust 0.35s ease forwards;
+}
+.cell.vanish .glyph { animation: dissolve 0.18s ease forwards; }
+.cell.scatter { box-shadow: inset 0 0 0 2px #fff6e6; }
+.stage.shake-hard { animation: shake-hard 0.4s linear 2; }
+.display-title { width: min(88vw, 540px); height: auto; display: block; }
+.win-scene .display-title {
+  position: absolute; left: 50%; top: 10%; transform: translateX(-50%); z-index: 5;
+}
+.win-scene .roll {
+  position: absolute; left: 50%; top: 68%; transform: translateX(-50%); z-index: 5;
+  font-family: "Goaty UI"; font-size: clamp(28px, 5vw, 56px); color: #fff6e6;
+  text-shadow: 0 3px 0 #1a120e;
+}
+.feature-sheet::after {
+  content: "";
+  position: absolute; left: 10%; right: 10%; top: 22%; height: 22%;
+  background: rgba(16, 10, 6, 0.88); border-radius: 12px; z-index: 2;
+}
+.feature-sheet .display-title {
+  position: absolute; left: 50%; top: 22%; width: 78%; transform: translateX(-50%); z-index: 4;
+}
+.panel-amount, .fs-count { font-family: "Goaty UI"; }
+.feature-sheet .fs-count, .feature-sheet .panel-amount, .feature-sheet .panel-cta { z-index: 4; }
+.meter.bump strong { animation: pop 0.22s ease; }
+.img-btn.spin:active { transform: scale(0.96); }
+.stage.turbo .cell.drop .glyph { animation-duration: 0.16s; }
+@keyframes tumble-drop {
+  0% { transform: translateY(-78%); }
+  70% { transform: translateY(7%); }
+  100% { transform: none; }
+}
+@keyframes dissolve { to { transform: scale(1.18); opacity: 0; } }
+@keyframes dust { to { opacity: 0; transform: translateY(4px); } }
+@keyframes shake-hard {
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(5px, -2px); }
+  60% { transform: translate(-3px, 1px); }
+  80% { transform: translate(2px, 2px); }
 }
