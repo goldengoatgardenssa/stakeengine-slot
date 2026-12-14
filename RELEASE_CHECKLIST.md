@@ -44,6 +44,29 @@ Checked against the Engine approval self-check at <https://stake-engine.com/docs
 | 174 | Base amount, mode multiplier, and total | Pass | Replay meters |
 | 243 | Replay at a short popout | Needs a person | Same layout as the live iframe. Not re-shot at 400×225 this pass |
 
+## Run 23 verdicts
+
+Checked again against the Engine self-check. Math files were not edited. Sims stay at 60,000 per mode because a 100,000-book epic file exceeded GitHub’s 100MB limit. That sim-count gap is still open and needs a person if a reviewer requires 100k–1M.
+
+| ID | Verdict | Evidence |
+| --- | --- | --- |
+| 181, 183, 274 | PASS | `game/src/rgs.js` authenticate and play use only `normalizeRgsUrl`. Missing host throws `network`. |
+| 275, 213 | PASS | Studio loader and title LE GOATY. No external font or CDN host in `game/index.html`. |
+| 217, 253 | NEEDS A HUMAN | Original alpine goat bandit. A person should confirm it is not offensive and not too close to another title. |
+| 242, 187 | PASS | `normalizeAuth` and `restoreRound` in `game/src/main.js`. |
+| 219, 273 | PASS | `game/src/format.js`, including XEC as SC and sub-cent digits. |
+| 221, 222 | PASS | `finishActiveRound` only when `round.active`. `doSpin` blocks a low balance before play. |
+| 228, 227, 223 | PASS | Space on `window`. `overflow: hidden`. Viewport locks zoom. |
+| 104, 31, 107 | PASS | Autoplay dialog. Heist sheet shows the price. Mute is saved only after the speaker button (`explicitMute`). |
+| 25, 24, 26, 27, 29, 235, 185, 266 | PASS | Rules, paytable at the current base amount, disclaimer, deeper-vault 8 in 100. |
+| 193–195, 243 | PASS | Measured at 1200×675, 320×568, 400×225. Goat box does not intersect the reels. |
+| 239, 240 | PASS | `resolveLang` falls back to English. |
+| 77, 78, 225, 188 | PASS | `findRestricted(createCopy(true))` is empty. Splash copy avoids restricted words. |
+| 171–174 | PASS | Replay hides betting controls and shows base, mode, and total. |
+| ERR_IPB / VAL / GLE / ACT / GEN | PASS | `doSpin` catch maps each code to its own dialog. |
+
+Person checklist: confirm the art reads as original at a glance, confirm 400×225 replay by eye in Studio, and decide whether 60k sims is acceptable.
+
 ## Also required
 
 | Check | Status | Notes |

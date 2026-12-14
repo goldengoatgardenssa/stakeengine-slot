@@ -832,10 +832,15 @@ async function doSpin(nextMode) {
     renderMeters();
     autoLeft = 0;
     net += stake;
-    if (error.message === "ERR_IPB" || error.code === "ERR_IPB") {
-      openModal(`<div class="sheet"><p>${copy.strings.insufficient}</p><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
-    } else if (error.message === "ERR_GLE") {
-      openModal(`<div class="sheet"><p>${copy.strings.limit}</p><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
+    const code = String(error.code || error.message || "").toUpperCase();
+    const note = code.includes("ERR_IPB") ? copy.strings.insufficient
+      : code.includes("ERR_GLE") ? copy.strings.limit
+      : code.includes("ERR_VAL") ? copy.strings.invalid
+      : code.includes("ERR_ACT") ? copy.strings.busy
+      : code.includes("ERR_GEN") ? copy.strings.generic
+      : "";
+    if (note) {
+      openModal(`<div class="sheet"><p>${note}</p><button class="text-btn" type="button" data-cancel>${copy.strings.close}</button></div>`);
     } else showError(copy.strings.connectFail);
     return;
   }
@@ -1246,6 +1251,7 @@ async function preloadPanels() {
 }
 
 async function boot() {
+  const bootAt = performance.now();
   document.documentElement.lang = resolveLang(params.get("lang"));
   document.documentElement.dataset.lang = String(params.get("lang") || "en").slice(0, 5);
   loadSprites();
@@ -1310,6 +1316,8 @@ async function boot() {
   bind();
   paintGrid(OPENING_BOARD);
   await warming;
+  const hold = 700 - (performance.now() - bootAt);
+  if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold));
   document.querySelector("#loading")?.remove();
   const warmScenes = () => ensureSceneArt();
   if (typeof requestIdleCallback === "function") requestIdleCallback(warmScenes);

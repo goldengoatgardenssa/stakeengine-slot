@@ -510,20 +510,35 @@ html[data-orient="portrait"] {
 }
 
 .loading {
-  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
+  position: fixed; inset: 0; z-index: 40;
+  display: grid; grid-template-columns: 1.2fr 0.8fr; align-items: end;
+  padding: 6vh 6vw 8vh;
   background:
-    radial-gradient(circle at 50% 30%, #1c3a55, transparent 42%),
-    linear-gradient(#071018, #10241f);
+    radial-gradient(circle at 70% 40%, #24365a, transparent 36%),
+    linear-gradient(#071018, #10241f 70%, #1a120e);
 }
-.loading .load-art { width: 100%; height: 100%; object-fit: cover; }
+.splash-copy { align-self: center; max-width: 640px; }
+.splash-copy small {
+  display: block; letter-spacing: 0.22em; text-transform: uppercase;
+  color: #e2c16a; font-size: 12px; margin-bottom: 8px;
+}
 .loading b {
-  position: absolute; font-family: Cinzel, "Cinzel Fallback", Georgia, serif; color: #fff6e6;
-  font-size: clamp(28px, 5vw, 64px); letter-spacing: 0.12em; text-shadow: 0 4px 0 #1a120e;
+  display: block; font-family: Cinzel, "Cinzel Fallback", Georgia, serif; color: #fff6e6;
+  font-size: clamp(36px, 6vw, 72px); letter-spacing: 0.08em; text-shadow: 0 4px 0 #1a120e;
 }
-.loading .load-logo {
-  position: absolute; top: 12%; height: 72px; width: auto; z-index: 2;
-  animation: bob 1.6s ease-in-out infinite;
+.splash-copy p { color: #ffe7a3; max-width: 36rem; line-height: 1.45; }
+.splash-copy ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.splash-copy li {
+  border: 2px solid #e2c16a; border-radius: 999px; padding: 4px 10px;
+  color: #fff6e6; font-size: 12px; font-weight: 800;
 }
+.loading .load-logo { height: 64px; width: auto; display: block; margin-bottom: 8px; }
+.splash-goat {
+  width: min(38vw, 420px); height: auto; justify-self: end; align-self: end;
+  filter: drop-shadow(0 16px 0 rgba(0,0,0,0.35));
+}
+html[data-orient="portrait"] .loading { grid-template-columns: 1fr; padding: 8vh 6vw; }
+html[data-orient="portrait"] .splash-goat { width: min(70vw, 260px); justify-self: center; }
 .load-bar {
   position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%);
   width: min(280px, 60%); height: 10px; border: 2px solid #e2c16a; border-radius: 999px;
@@ -868,8 +883,28 @@ body.social .meter strong { font-variant-numeric: tabular-nums; }
   border: 2px solid #e2c16a; background: #1a120e; color: #fff6e6;
   border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13px;
 }
+.mascot {
+  position: absolute; left: 8px; bottom: 6px; z-index: 4; pointer-events: none;
+  width: clamp(96px, 12vw, 150px); height: min(46%, 250px);
+  display: flex; align-items: flex-end;
+}
+.mascot img { width: 100%; height: 100%; object-fit: contain; object-position: left bottom; }
+.frame-wrap { left: clamp(112px, 13vw, 172px); }
 html[data-orient="portrait"] .mascot {
-  width: 52px; top: auto; bottom: 4px; left: 0; z-index: 4;
+  top: 2px; left: 6px; bottom: auto;
+  width: 72px; height: 112px; overflow: visible; z-index: 6;
+}
+html[data-orient="portrait"] .mascot img {
+  width: 100%; height: 100%; object-fit: contain; object-position: center bottom;
+}
+html[data-orient="portrait"] .frame-wrap {
+  top: 116px; left: 4px; right: 4px; bottom: 4px;
+  padding: 0; transform: none; width: auto; height: auto;
+}
+@media (max-height: 240px) {
+  .mascot { width: 28px; height: 64px; left: 2px; bottom: 2px; top: auto; overflow: hidden; }
+  .mascot img { width: 100%; height: 100%; object-fit: contain; object-position: left bottom; }
+  .frame-wrap { left: 34px; right: 4px; top: 2px; bottom: 2px; transform: none; }
 }
 .retrigger-banner {
   position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 9;
