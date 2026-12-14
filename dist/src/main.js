@@ -4,7 +4,7 @@ import { createAudio } from "./audio.js";
 import { connect } from "./rgs.js";
 import { MATH } from "./math-config.js";
 import { MANIFEST, detectArt } from "./manifest.js";
-import { boardWithoutGold, sceneKind, shouldAnticipate, shouldReplaceMarkup, tierForEnd } from "./board-fx.js";
+import { boardWithoutGold, sceneKind, shouldAnticipate, shouldReplaceMarkup, tierForEnd, tierFromX } from "./board-fx.js";
 import { easeOutCubic, titleSvg } from "./titles.js";
 import { BOARD_COLS, BOARD_ROWS, decodeBoard, glyphStyle, goldenMarkup, symbolMarkup } from "./symbols.js";
 
@@ -147,11 +147,67 @@ function bumpBet() {
   audio.click?.();
 }
 
+let betShown = 0;
+let betTarget = null;
+let betAnim = 0;
+
+function paintBet(target) {
+  if (!ui.bet) return;
+  if (session?.replay) {
+    ui.bet.textContent = "—";
+    return;
+  }
+  if (betTarget == null) {
+    betTarget = target;
+    betShown = target;
+    ui.bet.textContent = money(target);
+    return;
+  }
+  if (Math.abs(target - betTarget) < 0.001) return;
+  betTarget = target;
+  if (betAnim) cancelAnimationFrame(betAnim);
+  const from = betShown;
+  if (reduce || Math.abs(target - from) < 0.001) {
+    betShown = target;
+    ui.bet.textContent = money(target);
+    return;
+  }
+  const began = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - began) / (turbo ? 160 : 340));
+    betShown = from + (target - from) * easeOutCubic(t);
+    ui.bet.textContent = money(betShown);
+    if (t < 1) betAnim = requestAnimationFrame(step);
+    else betAnim = 0;
+  };
+  betAnim = requestAnimationFrame(step);
+}
+
+const IDLE_TIPS = ["Win up to 10,000×", "Five touching symbols tumble", "Three clovers open a heist"];
+let tipIndex = 0;
+let tipTimer = 0;
+
+function setReadout(text, fill) {
+  const msg = document.querySelector("#reel-message");
+  const bar = document.querySelector("#vault-fill");
+  if (msg && text) msg.textContent = text;
+  if (bar && fill != null) bar.style.width = `${Math.max(0, Math.min(100, fill))}%`;
+}
+
+function startIdleTips() {
+  if (tipTimer) return;
+  tipTimer = window.setInterval(() => {
+    if (spinning || stage.classList.contains("feature")) return;
+    tipIndex = (tipIndex + 1) % IDLE_TIPS.length;
+    setReadout(IDLE_TIPS[tipIndex], 18 + tipIndex * 12);
+  }, 3200);
+}
+
 function renderMeters() {
   if (!balanceAnim) ui.balance.textContent = session?.replay ? "—" : money(balance);
   ui.win.textContent = money(winShown);
   const shown = anteOn && !session?.replay ? betAmount() * MATH.modes.ante.cost : betAmount();
-  ui.bet.textContent = money(shown);
+  paintBet(shown);
   ui.balanceLabel.textContent = copy.strings.balance;
   ui.winLabel.textContent = copy.strings.win;
   ui.betLabel.textContent = copy.strings.bet;
@@ -198,6 +254,7 @@ function paintGrid(board, dropping) {
       cell.dataset.reel = String(reel);
       cell.dataset.row = String(row);
       cell.dataset.sym = symbol.name;
+      cell.style.setProperty("--d", `${(reel * 5 + row) * 0.11}s`);
       const level = Math.min(3, Number(symbol.golden) || 0);
       if (level) cell.classList.add(`gold-${level}`);
       const markup = symbolMarkup(symbol) + (level ? goldenMarkup(level) : "");
@@ -405,6 +462,7 @@ async function countTo(target, level = "nice") {
       window.removeEventListener("pointerdown", onTap);
       winShown = target;
       ui.win.textContent = money(winShown);
+      ui.win.closest(".meter")?.classList.toggle("won", target > 0);
       renderMeters();
       resolve();
     };
@@ -464,7 +522,21 @@ function sceneHtml(level, label, pose, sun) {
   if (kind === "max") {
     return `<div class="win-scene scene-max" data-tier="legendary"><img class="medallion" alt="" src="assets/ui-premium/medallion.webp" /><b class="cap-plaque">10,000×</b>${title}</div>`;
   }
-  return `<div class="win-scene scene-${level}" data-tier="${level}"><img class="sun" alt="" src="${sun}" /><img class="goat" alt="" src="${pose}" />${title}</div>`;
+  return `<div class="win-scene scene-${level} ice-card" data-tier="${level}"><img class="goat" alt="" src="${pose}" />${title}</div>`;
+}
+
+const TIER_RANK = { nice: 1, big: 2, mega: 3, epic: 4, legendary: 5 };
+let celebratedRank = 0;
+
+async function celebrateIfHigher(level, amount, loot = false) {
+  const rank = TIER_RANK[level] || 0;
+  if (rank < TIER_RANK.big || rank <= celebratedRank) return;
+  celebratedRank = rank;
+  await ceremony(level, {
+    amount,
+    loot,
+    label: level === "legendary" ? copy.strings.max : undefined,
+  });
 }
 
 async function ceremony(level, options = {}) {
@@ -473,27 +545,23 @@ async function ceremony(level, options = {}) {
   const gen = ++veilGen;
   const kind = sceneKind(level);
   const heavy = kind === "mega" || kind === "epic" || kind === "max";
-  if (heavy) {
-    mood(kind === "max" ? "hero" : kind === "epic" ? "celebrate" : "shock");
-    confetti();
-    stage.classList.add(kind === "standard" ? "shake" : "shake-hard", "big-win");
-  } else {
-    mood("celebrate");
-    stage.classList.add("shake", "big-win");
-  }
-  const drops = TIER_RAIN[level] || 12;
-  for (let i = 0; i < Math.ceil(drops / 12); i += 1) {
-    fountain();
+  mood(heavy ? (kind === "max" ? "hero" : "celebrate") : "celebrate");
+  stage.classList.add("big-win");
+  if (kind === "epic" || kind === "max") stage.classList.add("shake");
+  const width = fx.clientWidth || 600;
+  const height = fx.clientHeight || 400;
+  if (!reduce && level !== "nice") {
+    puff("coin", width * 0.5, height * 0.58, heavy ? 16 : 8);
+    puff("spark", width * 0.5, height * 0.36, heavy ? 10 : 6);
   }
   audio.win(level);
   const pose = MANIFEST.mascot.celebrate;
-  const sun = MANIFEST.ui.sunbursts[level] || MANIFEST.ui.sunbursts.big;
   const target = Number.isFinite(options.amount) ? options.amount : winShown;
   veilEl.classList.remove("hidden");
-  veilEl.innerHTML = sceneHtml(level, label, pose, sun);
+  veilEl.innerHTML = sceneHtml(level, label, pose, "");
   const roll = veilEl.querySelector("[data-roll]");
   const began = performance.now();
-  const duration = slam || reduce ? 40 : turbo ? 280 : kind === "max" ? 1600 : kind === "epic" ? 1300 : 900;
+  const duration = slam || reduce ? 40 : turbo ? 160 : kind === "max" ? 780 : kind === "epic" ? 640 : kind === "mega" ? 520 : 380;
   await new Promise((resolve) => {
     let settled = false;
     const done = () => {
@@ -512,7 +580,7 @@ async function ceremony(level, options = {}) {
     };
     requestAnimationFrame(step);
   });
-  const hold = slam || reduce ? 80 : kind === "max" ? 700 : 420;
+  const hold = slam || reduce ? 40 : 160;
   await new Promise((resolve) => {
     const done = () => resolve();
     veilEl.addEventListener("pointerdown", done, { once: true });
@@ -536,6 +604,7 @@ function noteEvent(index) {
 async function playEvents(events, token = roundToken) {
   let feature = false;
   let cappedShown = false;
+  celebratedRank = 0;
   for (let step = 0; step < events.length; step += 1) {
     if (token !== roundToken) return feature;
     const event = events[step];
@@ -641,9 +710,12 @@ async function playEvents(events, token = roundToken) {
         break;
       case "setWin":
         break;
-      case "setTotalWin":
-        await countTo((event.amount / 100) * wagered);
+      case "setTotalWin": {
+        const shown = (event.amount / 100) * wagered;
+        await countTo(shown);
+        await celebrateIfHigher(tierFromX(event.amount / 100), shown, feature);
         break;
+      }
       case "bonusReveal": {
         mood("wink");
         setScene("super");
@@ -663,6 +735,10 @@ async function playEvents(events, token = roundToken) {
         audio.setTheme("bonus");
         audio.feature();
         mood("hero");
+        const scatters = reelsEl.querySelectorAll(".sym-S");
+        scatters.forEach((node) => node.classList.add("go"));
+        if (scatters.length >= 3) await wait(turbo ? 80 : 420);
+        setReadout(`Heist · ${event.totalFs} tumbles`, 100);
         await waitGate(heistSheet("intro", event.totalFs, copy.strings.startHeist));
         break;
       case "freeSpinRetrigger":
@@ -671,18 +747,13 @@ async function playEvents(events, token = roundToken) {
         break;
       case "updateFreeSpin":
         hudEl.innerHTML = `<span class="fs-line">Tumble ${event.amount} of <b data-fs-total>${event.total}</b></span><span>${copy.strings.meter} ${event.meter}×</span>`;
+        setReadout(`Tumble ${event.amount} of ${event.total} · ${event.meter}×`, Math.min(100, (Number(event.meter) || 1) * 20));
         break;
       case "freeSpinEnd": {
         const amount = displayWin(event.amount);
         const level = tierForEnd(roundWinX, event);
         await countTo(amount, level || "nice");
-        if (!cappedShown && level) {
-          await ceremony(level, {
-            loot: true,
-            amount,
-            label: level === "legendary" ? copy.strings.max : undefined,
-          });
-        }
+        if (!cappedShown) await celebrateIfHigher(level, amount, true);
         mood("toss");
         audio.collect?.();
         await waitGate(heistSheet("collect", money(amount), copy.strings.collect));
@@ -695,13 +766,14 @@ async function playEvents(events, token = roundToken) {
         break;
       }
       case "wincap":
-        await ceremony("legendary", { label: copy.strings.max, loot: feature, amount: winShown });
+        await celebrateIfHigher("legendary", winShown, feature);
         cappedShown = true;
         break;
       case "finalWin": {
         const level = tierForEnd(roundWinX, event);
-        await countTo(displayWin(event.amount), level || "nice");
-        if (!feature && level) await ceremony(level, { amount: displayWin(event.amount) });
+        const shown = displayWin(event.amount);
+        await countTo(shown, level || "nice");
+        await celebrateIfHigher(level, shown, feature);
         if (!feature) hudEl.replaceChildren();
         break;
       }
@@ -752,6 +824,20 @@ window.__leGoatyTest = {
   showWin(level = "big") {
     const labels = { big: "Big win", mega: "Mega win", epic: "Epic win", legendary: "Max win" };
     void ceremony(level, { amount: 48, label: labels[level] || labels.big });
+  },
+  showHeistBig() {
+    stage.classList.add("feature");
+    setScene("vault");
+    void ceremony("big", { amount: 18.1, label: "Big win", loot: true });
+  },
+  spotlight() {
+    const cells = [...document.querySelectorAll(".cell")];
+    if (!cells[0] || !cells[1]) return;
+    cells[0].className = "cell land";
+    cells[0].innerHTML = symbolMarkup({ name: "W" });
+    cells[1].className = "cell land";
+    cells[1].innerHTML = symbolMarkup({ name: "S" });
+    stage.classList.add("anticipate");
   },
   armAnticipate() {
     stage.classList.add("anticipate");
@@ -923,6 +1009,8 @@ async function doSpin(nextMode) {
   spinning = true;
   roundOpen = true;
   slam = false;
+  const last = document.querySelector("#last-win");
+  if (last && winShown > 0) last.textContent = money(winShown);
   winShown = 0;
   resetBoardFx();
   renderMeters();
@@ -1458,6 +1546,7 @@ async function boot() {
   renderMeters();
   bind();
   paintGrid(OPENING_BOARD);
+  startIdleTips();
   await warming;
   const hold = 700 - (performance.now() - bootAt);
   if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold));

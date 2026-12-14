@@ -65,6 +65,10 @@
         <div class="frame-wrap">
           <div class="cabinet">
             <div class="marquee" aria-hidden="true"><img alt="" src="assets/art-v5/logo/logo_le_goaty_400.webp" /></div>
+            <div class="readout" id="readout">
+              <div class="vault-track" aria-hidden="true"><i id="vault-fill"></i></div>
+              <p id="reel-message">Win up to 10,000×</p>
+            </div>
             <i class="rivet a" aria-hidden="true"></i><i class="rivet b" aria-hidden="true"></i><i class="rivet c" aria-hidden="true"></i><i class="rivet d" aria-hidden="true"></i>
             <div class="reels" id="reels"></div>
           </div>
@@ -83,6 +87,7 @@
         <div class="meter">
           <small id="win-label">Win</small>
           <strong id="win">—</strong>
+          <em id="last-win"></em>
         </div>
         <div class="stepper" id="stepper">
           <button id="bet-dec" class="img-btn" type="button" aria-label="Decrease">

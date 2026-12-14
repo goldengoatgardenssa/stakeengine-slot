@@ -43,6 +43,7 @@ async function readLayout(page) {
       sound: box(document.querySelector("#sound")),
       info: box(document.querySelector("#info")),
       history: box(document.querySelector("#history")),
+      soundStart: box(document.querySelector("#sound-start")),
     };
   });
 }
@@ -80,6 +81,11 @@ function assertBoard(layout, label) {
     assert.equal(overlaps(layout.preview, layout[name]), false, `${label} preview covers ${name}`);
   }
   assert.equal(overlaps(layout.preview, layout.reels), false, `${label} preview covers the reels`);
+  if (layout.soundStart) {
+    for (const name of ["logo", "sound", "info", "history", "spin", "heist", "auto", "ante", "reels"]) {
+      assert.equal(overlaps(layout.soundStart, layout[name]), false, `${label} Tap for sound covers ${name}`);
+    }
+  }
 }
 
 const viewports = [
@@ -116,15 +122,20 @@ try {
       const fonts = await page.evaluate(() => [...document.fonts].filter((face) => face.status === "error").map((face) => face.family));
       assert.deepEqual(fonts, [], `${label} font load errors`);
       if (viewport.height > viewport.width) {
-        const shown = await page.evaluate(() => ({
-          heist: getComputedStyle(document.querySelector("#heist img.hover")).display,
-          auto: getComputedStyle(document.querySelector("#auto img.off.hover")).display,
-          heistDisabled: document.querySelector("#heist").disabled,
-          autoDisabled: document.querySelector("#auto").disabled,
-        }));
-        assert.equal(shown.heistDisabled, false);
+        const shown = await page.evaluate(() => {
+          const label = document.querySelector("#heist .heist-label");
+          return {
+            label: getComputedStyle(label).display,
+            opacity: getComputedStyle(document.querySelector("#heist")).opacity,
+            disabled: document.querySelector("#heist").disabled,
+            auto: getComputedStyle(document.querySelector("#auto img.off.hover")).display,
+            autoDisabled: document.querySelector("#auto").disabled,
+          };
+        });
+        assert.equal(shown.disabled, false);
         assert.equal(shown.autoDisabled, false);
-        assert.equal(shown.heist, "block", `${label} Buy Heist looks idle`);
+        assert.equal(shown.opacity, "1", `${label} Buy Heist is dim`);
+        assert.notEqual(shown.label, "none", `${label} Buy Heist label is hidden`);
         assert.equal(shown.auto, "block", `${label} auto looks idle`);
       }
     } catch (error) {
@@ -204,6 +215,11 @@ try {
     await shot.screenshot({ path: `${art}/le-goaty-anticipation.png` });
     await shot.evaluate(() => window.__leGoatyTest.armTumble());
     await shot.screenshot({ path: `${art}/le-goaty-tumble.png` });
+    await shot.evaluate(() => window.__leGoatyTest.showHeistBig());
+    await shot.locator(".scene-big").waitFor({ state: "visible" });
+    await shot.waitForTimeout(250);
+    await shot.screenshot({ path: `${art}/le-goaty-heist-big.png` });
+    await shot.evaluate(() => window.__leGoatyTest.clearFx());
     await shot.evaluate(() => window.__leGoatyTest.showIntro());
     await shot.locator(".feature-sheet").waitFor({ state: "visible" });
     await shot.screenshot({ path: `${art}/le-goaty-heist-intro.png` });

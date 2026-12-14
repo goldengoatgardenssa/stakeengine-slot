@@ -69,7 +69,13 @@ export function symbolMarkup(cell) {
     ? `<b class="plate">${(cell.coin / 100).toFixed(cell.coin % 100 === 0 ? 0 : 1)}</b>`
     : "";
   const bell = cell?.bell ? `<b class="bell-num">${cell.bell}×</b>` : "";
-  return `<div class="sym sym-${id}"><i class="glyph" style="background-position:${glyphStyle(id)}"></i><i class="shine"></i>${coin}${bell}</div>`;
+  const wild = id === "W"
+    ? `<i class="aura"></i><i class="glint"></i><i class="ring"></i><b class="tag">WILD</b>`
+    : "";
+  const scatter = id === "S" || id === "M"
+    ? `<i class="spark"></i><i class="ring"></i><b class="tag">${id === "S" ? "SCATTER" : "BELL"}</b>`
+    : "";
+  return `<div class="sym sym-${id}">${wild}${scatter}<i class="glyph" style="background-position:${glyphStyle(id)}"></i><i class="shine"></i>${coin}${bell}</div>`;
 }
 
 export function goldenMarkup(level) {
