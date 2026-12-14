@@ -6,14 +6,6 @@
   size-adjust: 100%;
 }
 @font-face {
-  font-family: "Cinzel Fallback";
-  src: local("Georgia");
-  size-adjust: 92%;
-  ascent-override: 90%;
-  descent-override: 22%;
-  line-gap-override: 0%;
-}
-@font-face {
   font-family: "Liberation Sans";
   src: url("assets/fonts/LiberationSans-Regular.ttf") format("truetype");
   font-weight: 400;
@@ -24,14 +16,6 @@
   src: url("assets/fonts/LiberationSans-Bold.ttf") format("truetype");
   font-weight: 700;
   font-display: optional;
-}
-@font-face {
-  font-family: "Liberation Fallback";
-  src: local("Arial");
-  size-adjust: 100%;
-  ascent-override: 92%;
-  descent-override: 22%;
-  line-gap-override: 0%;
 }
 :root {
   --ink: #1a120e;
@@ -745,9 +729,9 @@ html[data-orient="portrait"] {
   .betbar .meter { padding: 2px 6px; }
   .betbar .meter strong { font-size: 14px; }
   .betbar .img-btn.spin img { height: 64px; }
-  .frame-wrap { left: 6px; right: 6px; top: 4px; bottom: 4px; padding: 0; }
-  .cabinet { height: 100%; width: auto; max-height: 100%; }
-  .reels { inset: 48px 10px 10px; width: auto; height: auto; max-height: none; }
+  .frame-wrap { left: 4px; right: 4px; top: 4px; bottom: 4px; padding: 0; }
+  .cabinet { height: 100%; width: 100%; max-height: 100%; max-width: 100%; aspect-ratio: auto; }
+  .reels { width: auto; height: auto; max-height: none; }
   .betbar .meter { min-width: 0; width: 100%; }
 }
 @media (max-width: 400px) {
@@ -883,34 +867,92 @@ body.social .meter strong { font-variant-numeric: tabular-nums; }
   border: 2px solid #e2c16a; background: #1a120e; color: #fff6e6;
   border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 13px;
 }
+.cabinet {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px 12px;
+}
+.cabinet .marquee {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  flex: none;
+  align-self: center;
+  height: 32px;
+  max-width: min(260px, 68%);
+  margin: 0 auto 8px;
+  overflow: hidden;
+}
+.cabinet .marquee img { height: 24px; max-height: 100%; width: auto; }
+.cabinet .reels {
+  position: relative;
+  inset: auto;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  margin: 0;
+}
 .mascot {
   position: absolute; left: 8px; bottom: 6px; z-index: 4; pointer-events: none;
   width: clamp(96px, 12vw, 150px); height: min(46%, 250px);
   display: flex; align-items: flex-end;
 }
-.mascot img { width: 100%; height: 100%; object-fit: contain; object-position: left bottom; }
+.mascot img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
 .frame-wrap { left: clamp(112px, 13vw, 172px); }
+html[data-orient="portrait"] .frame-wrap {
+  top: 4px; left: 4px; right: 4px; bottom: 4px;
+  padding: 0; transform: none; width: auto; height: auto;
+}
+html[data-orient="portrait"] .cabinet { padding: 136px 8px 8px; }
+html[data-orient="portrait"] .cabinet .marquee {
+  position: absolute;
+  top: 42px;
+  left: 96px;
+  right: 8px;
+  width: auto;
+  height: 30px;
+  max-width: none;
+  margin: 0;
+}
 html[data-orient="portrait"] .mascot {
-  top: 2px; left: 6px; bottom: auto;
-  width: 72px; height: 112px; overflow: visible; z-index: 6;
+  top: 8px; left: 16px; bottom: auto;
+  width: 64px; height: 104px; overflow: visible; z-index: 6;
 }
 html[data-orient="portrait"] .mascot img {
   width: 100%; height: 100%; object-fit: contain; object-position: center bottom;
+  animation: none;
 }
-html[data-orient="portrait"] .frame-wrap {
-  top: 116px; left: 4px; right: 4px; bottom: 4px;
-  padding: 0; transform: none; width: auto; height: auto;
+html[data-orient="portrait"] #heist:not(:disabled):not(:active) img.idle,
+html[data-orient="portrait"] #auto:not(:disabled):not(:active)[aria-pressed="false"] img.off.idle {
+  display: none;
 }
+html[data-orient="portrait"] #heist:not(:disabled):not(:active) img.hover,
+html[data-orient="portrait"] #auto:not(:disabled):not(:active)[aria-pressed="false"] img.off.hover {
+  display: block;
+  filter: saturate(1.4) contrast(1.22) brightness(1.06);
+}
+#heist:disabled, #auto:disabled { filter: grayscale(0.65) brightness(0.72); }
 @media (max-height: 240px) {
-  .mascot { width: 28px; height: 64px; left: 2px; bottom: 2px; top: auto; overflow: hidden; }
+  .cabinet { padding: 4px; }
+  .cabinet .marquee, .cabinet .rivet { display: none; }
+  .mascot { width: 28px; height: 64px; left: 4px; bottom: 2px; top: auto; overflow: hidden; }
   .mascot img { width: 100%; height: 100%; object-fit: contain; object-position: left bottom; }
-  .frame-wrap { left: 34px; right: 4px; top: 2px; bottom: 2px; transform: none; }
+  .frame-wrap { left: 36px; right: 4px; top: 2px; bottom: 2px; transform: none; }
 }
 .retrigger-banner {
-  position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 9;
+  position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 20;
+  pointer-events: none;
   background: #f6de9a; color: #2a1608; border: 4px solid #2a1608; border-radius: 16px;
-  padding: 8px 18px; font-family: Cinzel, "Cinzel Fallback", Georgia, serif;
-  font-size: clamp(22px, 4vw, 40px); animation: pop 0.45s ease;
+  padding: 8px 18px; font-family: Cinzel, Georgia, serif;
+  font-size: clamp(18px, 4vw, 40px); animation: pop 0.45s ease;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
 }
 html[data-orient="portrait"] .betbar { height: auto; overflow: visible; }
 html[data-orient="portrait"] .topbar { height: 100%; overflow: hidden; }

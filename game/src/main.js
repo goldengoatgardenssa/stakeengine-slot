@@ -562,12 +562,7 @@ async function playEvents(events, token = roundToken) {
         const node = hudEl.querySelector("[data-fs-total]");
         const next = (node ? Number(node.textContent) : 0) + added;
         if (node) node.textContent = String(next);
-        const badge = document.createElement("div");
-        badge.className = "retrigger-banner";
-        badge.textContent = `${copy.strings.deeper} +${added}`;
-        stage.appendChild(badge);
-        audio.bell?.();
-        setTimeout(() => badge.remove(), 1800);
+        showRetriggerBanner(`${copy.strings.deeper} +${added}`, 1800);
         await wait(1800);
         break;
       }
@@ -633,17 +628,30 @@ let roundWinX = 0;
 let roundOpen = false;
 const closedRounds = new Set();
 
+function showRetriggerBanner(text, ms = 1800) {
+  stage.querySelectorAll(".retrigger-banner").forEach((node) => node.remove());
+  const badge = document.createElement("div");
+  badge.className = "retrigger-banner";
+  badge.textContent = text;
+  stage.appendChild(badge);
+  audio.bell?.();
+  window.setTimeout(() => {
+    if (badge.isConnected) badge.remove();
+  }, ms);
+}
+
 function showAddedTumbles(added, total) {
   if (!added) return;
   const node = hudEl.querySelector("[data-fs-total]");
   if (node && total) node.textContent = String(total);
-  const badge = document.createElement("div");
-  badge.className = "retrigger-banner";
-  badge.textContent = `+${added} tumbles`;
-  stage.appendChild(badge);
-  audio.bell?.();
-  setTimeout(() => badge.remove(), 1400);
+  showRetriggerBanner(`+${added} tumbles`, 1400);
 }
+
+window.__leGoatyTest = {
+  showRetrigger(text = "The vault goes deeper +2") {
+    showRetriggerBanner(text, 1800);
+  },
+};
 
 async function finishActiveRound(round) {
   if (session?.replay || !round || round.active !== true) {
