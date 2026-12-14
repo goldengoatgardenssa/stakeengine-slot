@@ -1197,8 +1197,8 @@ function heistHtml() {
     <p class="bet-note">${copy.strings.bet} ${money(base)}</p>
     <div class="book-body"><div class="cards buy-grid">
     ${card("bonus", "Heist", "8 tumbles. About 8 in 100 go deeper.")}
-    ${card("super", "Super", "8 tumbles. Golden cells stay.")}
-    ${card("epic", "Epic", "10 tumbles. Golden cells already lit.")}
+    ${card("super", "Super Heist", "8 tumbles. Golden cells stay.")}
+    ${card("epic", "Epic Heist", "10 tumbles. Golden cells already lit.")}
     </div></div>
     <button class="text-btn book-close" type="button" data-cancel>${copy.strings.cancel}</button>
   </div>`;
@@ -1292,10 +1292,10 @@ function infoHtml() {
       ${feature("C3", "Coins", "Bronze, silver and gold show a value.")}
       ${feature("K", copy.symbols.K.name, "Gathers every coin on the grid.")}
       ${feature("M", copy.symbols.M.name, "Multiplies that tumble, up to 15× with golden glow.")}
-      ${feature("H1", "Golden cells", "Winning cells glow. Super and Epic keep them.")}
+      ${feature("H1", "Golden cells", "Winning cells glow. Super Heist and Epic Heist keep them.")}
     </section>
     <section class="hidden" data-page="heists"><h3>${s.tabHeists}</h3>
-      ${heist("bonus", "Normal", "Starts with 8 tumbles. About 8 in 100 add 2 more and keep golden cells.")}
+      ${heist("bonus", "Heist", "Starts with 8 tumbles. About 8 in 100 add 2 more and keep golden cells.")}
       ${heist("super", "Super Heist", "8 free tumbles. Golden cells stay.")}
       ${heist("epic", "Epic Heist", "10 free tumbles, golden cells already lit.")}
     </section>

@@ -86,10 +86,30 @@ function assertBoard(layout, label) {
       assert.equal(overlaps(layout.soundStart, layout[name]), false, `${label} Tap for sound covers ${name}`);
     }
   }
+  const topButtons = ["history", "sound", "info"];
+  for (const name of topButtons) {
+    const box = layout[name];
+    assert.ok(box && box.width > 8 && box.height > 8, `${label} ${name} has no size`);
+    assert.ok(box.y >= -0.5 && box.x >= -0.5 && box.right <= layout.vw + 0.5 && box.bottom <= layout.vh + 0.5, `${label} ${name} is clipped by the viewport`);
+    if (layout.soundStart) {
+      assert.equal(overlaps(box, layout.soundStart), false, `${label} ${name} overlaps Tap for sound`);
+    }
+  }
+  if (layout.soundStart) {
+    const pill = layout.soundStart;
+    assert.ok(pill.y >= -0.5 && pill.x >= -0.5 && pill.right <= layout.vw + 0.5 && pill.bottom <= layout.vh + 0.5, `${label} Tap for sound is clipped by the viewport`);
+  }
+  for (let i = 0; i < topButtons.length; i += 1) {
+    for (let j = i + 1; j < topButtons.length; j += 1) {
+      assert.equal(overlaps(layout[topButtons[i]], layout[topButtons[j]]), false, `${label} ${topButtons[i]} overlaps ${topButtons[j]}`);
+    }
+  }
 }
 
 const viewports = [
   { width: 320, height: 568 },
+  { width: 320, height: 569 },
+  { width: 320, height: 540 },
   { width: 360, height: 640 },
   { width: 390, height: 844 },
   { width: 1200, height: 675 },
@@ -140,6 +160,9 @@ try {
       }
     } catch (error) {
       failures.push(error);
+    }
+    if (fs.existsSync("/opt/cursor/artifacts") && viewport.width === 320 && viewport.height === 569) {
+      await page.screenshot({ path: "/opt/cursor/artifacts/hud-320x569-first-load.png" });
     }
     await page.close();
   }

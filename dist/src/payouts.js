@@ -1,7 +1,7 @@
 import { API_AMOUNT, fromApi, toApi } from "./format.js";
 import { MATH } from "./math-config.js";
 
-const MODE_NAME = { base: "Base", ante: "Ante", bonus: "Heist", super: "Super", epic: "Epic" };
+const MODE_NAME = { base: "Base", ante: "Ante", bonus: "Heist", super: "Super Heist", epic: "Epic Heist" };
 
 /** Integer micros for a paytable or cluster figure (hundredths of the base bet). */
 export function stakeMicros(hundredths, betMicros) {

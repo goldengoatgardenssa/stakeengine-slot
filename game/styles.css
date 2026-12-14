@@ -1375,3 +1375,72 @@ html[data-orient="portrait"] .tag { font-size: 8px; }
 .bet-ladder { display: flex; flex-wrap: wrap; gap: 6px; }
 .ante-line, .sheet .price { color: #f3d48a; font-family: "Goaty UI"; font-size: 28px; }
 #mult-badge { color: var(--ice); font-family: "Goaty Display"; font-size: 12px; }
+
+/* Narrow phones: one row, sized to its contents, so the pill and the round buttons are not clipped. */
+html[data-orient="portrait"] #app { grid-template-rows: auto minmax(0, 1fr) auto; }
+html[data-orient="portrait"] .topbar {
+  height: auto;
+  overflow: visible;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  padding-top: max(4px, env(safe-area-inset-top, 0px));
+}
+html[data-orient="portrait"] .logo { height: 26px; }
+html[data-orient="portrait"] .top-tools {
+  flex-wrap: nowrap;
+  max-width: none;
+  gap: 4px;
+  align-items: center;
+}
+html[data-orient="portrait"] .top-tools .img-btn,
+html[data-orient="portrait"] .top-tools .img-btn img {
+  height: 30px;
+  width: 30px;
+}
+html[data-orient="portrait"] .sound-start {
+  position: static;
+  flex: none;
+  font-size: 11px;
+  line-height: 1;
+  padding: 6px 8px;
+}
+
+/* Confirm and buy cards: dark panel, price and sub-line well above 4.5:1. */
+.sheet[data-confirm] {
+  background: #101416;
+  color: #e9fffc;
+  border: 2px solid #7ee7e1;
+}
+.sheet[data-confirm] h2 {
+  margin: 0 0 6px;
+  color: #e9fffc;
+  font-family: "Goaty Display";
+  letter-spacing: 0.06em;
+}
+.sheet[data-confirm] .price {
+  display: block;
+  margin: 0;
+  color: #ffe7a3;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.sheet[data-confirm] .mult {
+  color: #e9fffc;
+  font-size: 18px;
+  font-weight: 700;
+}
+.buy-card .tier { color: #e9fffc; font-weight: 800; }
+.buy-card .price { color: #ffe7a3; font-weight: 800; font-size: 26px; }
+.buy-card .mult { color: #e9fffc; font-weight: 700; }
+
+/* A 540px-tall phone keeps five rows at the 40px floor by tightening the bet bar. */
+@media (max-height: 560px) {
+  html[data-orient="portrait"] .betbar { padding: 4px 6px 4px; gap: 4px; }
+  html[data-orient="portrait"] .betbar .meter { padding: 1px 6px; }
+  html[data-orient="portrait"] .betbar .meter strong { font-size: 13px; }
+  html[data-orient="portrait"] #stepper { padding: 2px 6px; }
+  html[data-orient="portrait"] .betbar .img-btn.spin img { height: 48px; }
+  html[data-orient="portrait"] #ante .ante-state { min-height: 36px; min-width: 56px; }
+}
