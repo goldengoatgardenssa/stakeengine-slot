@@ -1272,7 +1272,8 @@ function infoHtml() {
   const feature = (id, title, text) => `<article class="feature-card">${glyph(id)}<div><b>${title}</b><p>${text}</p></div></article>`;
   const heist = (mode, title, text) => {
     const cost = MATH.modes[mode].cost;
-    return `<article class="feature-card"><img alt="" src="${MANIFEST.ui.cards[mode]}" /><div><b>${title}</b><p>${money(stakeNow * cost)} · ${cost}×. ${text}</p></div></article>`;
+    const price = money(fromApi(buyMicros(toApi(stakeNow), cost)));
+    return `<article class="feature-card"><img alt="" src="${MANIFEST.ui.cards[mode]}" /><div><b>${title}</b><p>${price} · ${cost}×. ${text}</p></div></article>`;
   };
   const disclaimer = s.disclaimer.split(/(?<=\.)\s+/).map((line) => `<p class="disclaimer">${line}</p>`).join("");
   return `<div class="sheet book">

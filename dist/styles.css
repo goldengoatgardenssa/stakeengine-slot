@@ -416,8 +416,11 @@ body.social #heist .heist-label {
   text-shadow: 0 2px 0 #1a120e; pointer-events: none;
 }
 .plate {
-  left: 12%; right: 12%; top: auto; bottom: 18%; width: auto; height: auto;
-  background: transparent; color: #1a120e; font-size: clamp(8px, 2vw, 14px); line-height: 1;
+  left: 50%; right: auto; bottom: 14%; width: auto; height: auto;
+  transform: translateX(-50%);
+  padding: 1px 5px; border-radius: 4px;
+  background: #f3d48a; color: #1a120e; text-shadow: none;
+  font-size: clamp(9px, 2.2vw, 15px); line-height: 1.1;
 }
 .bell-num { left: 31.6%; top: 31.8%; width: 40.6%; height: 44%; font-size: clamp(14px, 2vw, 22px); }
 .gold-overlay { position: absolute; inset: -4%; width: 108%; height: 108%; z-index: 3; pointer-events: none; animation: shimmer 0.9s ease; }
@@ -1291,7 +1294,7 @@ html[data-orient="portrait"] #ante[aria-pressed="true"] .ante-state {
 .vault-track {
   height: 6px; border-radius: 999px; background: #0c1012; border: 1px solid var(--ice); overflow: hidden;
 }
-#vault-fill { display: block; height: 100%; width: 20%; background: linear-gradient(90deg, #1a4c54, var(--ice)); }
+#vault-fill { display: block; height: 100%; width: 46%; background: linear-gradient(90deg, #146870, #d7fffb); }
 #reel-message {
   margin: 0; font-size: 9px; letter-spacing: 0.04em; color: #d7fffb; white-space: nowrap; overflow: hidden;
 }
