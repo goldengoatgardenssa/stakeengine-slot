@@ -6,6 +6,7 @@ import { MATH } from "./math-config.js";
 import { MANIFEST, detectArt } from "./manifest.js";
 import { boardWithoutGold, sceneKind, shouldAnticipate, shouldReplaceMarkup, tierForEnd, tierFromX } from "./board-fx.js";
 import { easeOutCubic, titleSvg } from "./titles.js";
+import { buyMicros, chipCaption, consumeEvent, modeCost, rtpSummary, stakeMicros } from "./payouts.js";
 import { BOARD_COLS, BOARD_ROWS, decodeBoard, glyphStyle, goldenMarkup, symbolMarkup } from "./symbols.js";
 
 const params = new URLSearchParams(location.search);
@@ -90,6 +91,40 @@ function money(amount) {
   return formatMoney(amount, currency, social);
 }
 
+function moneyHundredths(hundredths) {
+  return money(fromApi(stakeMicros(hundredths, toApi(betAmount() || 0))));
+}
+
+let popupPending = 0;
+
+function floatChip(chip) {
+  if (!chip || !(chip.hundredths > 0)) return;
+  const badge = document.createElement("b");
+  badge.className = "payout-pop";
+  badge.textContent = chipCaption(chip, moneyHundredths(chip.hundredths));
+  const stageBox = stage.getBoundingClientRect();
+  let x = stageBox.width / 2;
+  let y = stageBox.height * 0.42;
+  if (chip.anchor) {
+    const node = cellEl(chip.anchor.reel, chip.anchor.row);
+    if (node) {
+      const box = node.getBoundingClientRect();
+      x = box.left - stageBox.left + box.width / 2;
+      y = box.top - stageBox.top;
+    }
+  }
+  badge.style.left = `${x}px`;
+  badge.style.top = `${y}px`;
+  stage.appendChild(badge);
+  window.setTimeout(() => badge.remove(), 900);
+}
+
+function showEventChips(event) {
+  const step = consumeEvent(popupPending, event);
+  popupPending = step.pending;
+  step.chips.forEach(floatChip);
+}
+
 function betAmount() {
   if (betOverride != null) return betOverride;
   return session?.betLevels?.[betIndex] ?? 0;
@@ -151,16 +186,32 @@ let betShown = 0;
 let betTarget = null;
 let betAnim = 0;
 
+function betLabel(amount) {
+  const base = betAmount();
+  if (anteOn && !session?.replay) {
+    const ante = fromApi(buyMicros(toApi(base || 0), modeCost("ante")));
+    return `${money(base)} → ${money(ante)}`;
+  }
+  return money(amount);
+}
+
 function paintBet(target) {
   if (!ui.bet) return;
   if (session?.replay) {
     ui.bet.textContent = "—";
     return;
   }
+  if (anteOn) {
+    if (betAnim) cancelAnimationFrame(betAnim);
+    betTarget = target;
+    betShown = target;
+    ui.bet.textContent = betLabel(target);
+    return;
+  }
   if (betTarget == null) {
     betTarget = target;
     betShown = target;
-    ui.bet.textContent = money(target);
+    ui.bet.textContent = betLabel(target);
     return;
   }
   if (Math.abs(target - betTarget) < 0.001) return;
@@ -169,14 +220,14 @@ function paintBet(target) {
   const from = betShown;
   if (reduce || Math.abs(target - from) < 0.001) {
     betShown = target;
-    ui.bet.textContent = money(target);
+    ui.bet.textContent = betLabel(target);
     return;
   }
   const began = performance.now();
   const step = (now) => {
     const t = Math.min(1, (now - began) / (turbo ? 160 : 340));
     betShown = from + (target - from) * easeOutCubic(t);
-    ui.bet.textContent = money(betShown);
+    ui.bet.textContent = betLabel(betShown);
     if (t < 1) betAnim = requestAnimationFrame(step);
     else betAnim = 0;
   };
@@ -605,6 +656,7 @@ async function playEvents(events, token = roundToken) {
   let feature = false;
   let cappedShown = false;
   celebratedRank = 0;
+  popupPending = 0;
   for (let step = 0; step < events.length; step += 1) {
     if (token !== roundToken) return feature;
     const event = events[step];
@@ -651,6 +703,7 @@ async function playEvents(events, token = roundToken) {
       }
       case "winInfo": {
         highlight(event.wins);
+        showEventChips(event);
         const hasWild = (event.wins || []).some((win) => (win.positions || []).some((pos) => cellEl(pos.reel, pos.row)?.dataset.sym === "W"));
         if (hasWild) {
           mood("celebrate");
@@ -670,6 +723,7 @@ async function playEvents(events, token = roundToken) {
         break;
       }
       case "collector": {
+        showEventChips(event);
         audio.sack();
         const sack = cellEl(event.sack.reel, event.sack.row);
         sack?.classList.add("sack-shake");
@@ -704,16 +758,25 @@ async function playEvents(events, token = roundToken) {
         await wait(280);
         stage.classList.remove("shake");
         break;
-      case "multiplierApply":
-        ui.win.classList.add("win-burst");
-        setTimeout(() => ui.win.classList.remove("win-burst"), 400);
-        break;
       case "setWin":
+        showEventChips(event);
         break;
       case "setTotalWin": {
         const shown = (event.amount / 100) * wagered;
         await countTo(shown);
-        await celebrateIfHigher(tierFromX(event.amount / 100), shown, feature);
+        const tier = tierFromX(event.amount / 100);
+        const tierName = tier ? (copy.strings[tier] || "") : "";
+        setReadout(`${tierName ? `${tierName} · ` : ""}${money(shown)}`, Math.min(100, event.amount / 100));
+        const badge = document.querySelector("#mult-badge");
+        if (badge) badge.textContent = "";
+        await celebrateIfHigher(tier, shown, feature);
+        break;
+      }
+      case "multiplierApply": {
+        const badge = document.querySelector("#mult-badge");
+        if (badge && event.multiplier > 1) badge.textContent = `${event.multiplier}×`;
+        ui.win.classList.add("win-burst");
+        setTimeout(() => ui.win.classList.remove("win-burst"), 400);
         break;
       }
       case "bonusReveal": {
@@ -829,6 +892,9 @@ window.__leGoatyTest = {
     stage.classList.add("feature");
     setScene("vault");
     void ceremony("big", { amount: 18.1, label: "Big win", loot: true });
+  },
+  showChip() {
+    floatChip({ hundredths: 120, mult: 8, kind: "cluster", size: 8, anchor: { reel: 2, row: 1 } });
   },
   spotlight() {
     const cells = [...document.querySelectorAll(".cell")];
@@ -1111,35 +1177,98 @@ const MODE_LABEL = { base: "Base", ante: "Ante", bonus: "Heist", super: "Super H
 
 function heistHtml() {
   const base = betAmount();
+  const betMicros = toApi(base);
   const card = (mode, title, blurb) => {
-    const price = money(base * MATH.modes[mode].cost);
-    return `<button class="art-card" type="button" data-mode="${mode}">
-      <img alt="${title}" src="${MANIFEST.ui.cards[mode]}" />
+    const cost = modeCost(mode);
+    const micros = buyMicros(betMicros, cost);
+    const price = money(fromApi(micros));
+    const short = balance + 1e-8 < fromApi(micros);
+    return `<button class="buy-card" type="button" data-mode="${mode}" data-price="${price}" ${short ? "disabled" : ""}>
+      <img alt="" src="${MANIFEST.ui.cards[mode]}" />
       <b class="tier">${title}</b>
       <b class="price">${price}</b>
+      <i class="mult">${cost}×</i>
       <span>${blurb}</span>
+      ${short ? `<em class="why">${copy.strings.insufficient}</em>` : ""}
     </button>`;
   };
-  return `<div class="sheet book">
+  return `<div class="sheet book" data-buy-root>
     <div class="plaque"><img class="book-banner" alt="" src="${MANIFEST.ui.heading}" /><span class="plaque-title">${copy.strings.featureTitle}</span></div>
     <p class="bet-note">${copy.strings.bet} ${money(base)}</p>
-    <div class="book-body"><div class="cards">
-    ${card("bonus", "Normal", "Starts with 8 tumbles. Clovers add 2.")}
-    ${card("super", "Super", "Golden cells stay for the heist.")}
-    ${card("epic", "Epic", "Starts with golden cells already lit.")}
+    <div class="book-body"><div class="cards buy-grid">
+    ${card("bonus", "Heist", "8 tumbles. About 8 in 100 go deeper.")}
+    ${card("super", "Super", "8 tumbles. Golden cells stay.")}
+    ${card("epic", "Epic", "10 tumbles. Golden cells already lit.")}
     </div></div>
     <button class="text-btn book-close" type="button" data-cancel>${copy.strings.cancel}</button>
   </div>`;
 }
 
+function confirmBuyHtml(mode, title) {
+  const micros = buyMicros(toApi(betAmount()), modeCost(mode));
+  const price = money(fromApi(micros));
+  return `<div class="sheet" data-confirm>
+    <h2>${title}</h2>
+    <p class="price">${price}</p>
+    <p class="mult">${modeCost(mode)}× ${copy.strings.bet} ${money(betAmount())}</p>
+    <button class="text-btn" type="button" data-go-mode="${mode}">${copy.strings.confirm}</button>
+    <button class="text-btn" type="button" data-back-buy>${copy.strings.cancel}</button>
+  </div>`;
+}
+
+function bindBuy() {
+  ui.modal.querySelectorAll("[data-mode]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (button.disabled) return;
+      const mode = button.dataset.mode;
+      const title = button.querySelector(".tier")?.textContent || mode;
+      openModal(confirmBuyHtml(mode, title));
+      ui.modal.querySelector("[data-go-mode]")?.addEventListener("click", () => {
+        audio.confirm?.();
+        closeModal();
+        doSpin(mode);
+      });
+      ui.modal.querySelector("[data-back-buy]")?.addEventListener("click", () => {
+        openModal(heistHtml());
+        bindBuy();
+      });
+    });
+  });
+}
+
+function openBetSheet() {
+  const base = betAmount();
+  const ante = fromApi(buyMicros(toApi(base), modeCost("ante")));
+  const rows = (session?.betLevels || []).map((level, index) =>
+    `<button class="text-btn ${index === betIndex ? "on" : ""}" type="button" data-bet="${index}">${money(level)}</button>`).join("");
+  openModal(`<div class="sheet">
+    <h2>${copy.strings.bet}</h2>
+    <p class="ante-line">${money(base)} → ${money(ante)}</p>
+    <div class="bet-ladder">${rows}</div>
+    <button class="text-btn" type="button" data-cancel>${copy.strings.close}</button>
+  </div>`);
+  ui.modal.querySelectorAll("[data-bet]").forEach((button) => {
+    button.addEventListener("click", () => {
+      betIndex = Number(button.dataset.bet);
+      betOverride = null;
+      closeModal();
+      renderMeters();
+    });
+  });
+}
+
 function infoHtml() {
   const s = copy.strings;
-  const payHead = `<div class="pay-row head"><span></span><span>${s.tabPay}</span><b>5</b><b>8</b><b>12</b></div>`;
   const stakeNow = betAmount() || 1;
-  const payCell = (hundredths) => `<b><span class="x">${(hundredths / 100).toFixed(2)}×</span><span class="amt">${money((hundredths / 100) * stakeNow)}</span></b>`;
+  const betMicros = toApi(stakeNow);
+  const payCell = (hundredths) => {
+    const amount = money(fromApi(stakeMicros(hundredths, betMicros)));
+    return `<span class="pay-fig"><i>${(hundredths / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}×</i><b>${amount}</b></span>`;
+  };
   const glyph = (id) => `<i class="glyph pay" style="background-position:${glyphStyle(id)}"></i>`;
-  const pay = Object.entries(MATH.paytable).map(([id, pays]) => `<div class="pay-row">${glyph(id)}<span>${copy.symbols[id].name}</span>${payCell(pays[5])}${payCell(pays[8])}${payCell(pays[12])}</div>`).join("");
-  const scatter = `<div class="pay-row">${glyph("S")}<span>${copy.symbols.S.name}</span>${payCell(50)}${payCell(200)}${payCell(500)}</div>`;
+  const pay = Object.entries(MATH.paytable).map(([id, pays]) => `<article class="pay-card">${glyph(id)}<b>${copy.symbols[id].name}</b><div class="pay-figs">${Object.entries(pays).map(([count, hundredths]) => `<div><small>${count}+</small>${payCell(hundredths)}</div>`).join("")}</div></article>`).join("");
+  const scatter = `<article class="pay-card">${glyph("S")}<b>${copy.symbols.S.name}</b><p>Three or more open a heist.</p><div class="pay-figs">${Object.entries(MATH.scatterPay).map(([count, hundredths]) => `<div><small>${count}</small>${payCell(hundredths)}</div>`).join("")}</div></article>`;
+  const wild = `<article class="pay-card">${glyph("W")}<b>${copy.symbols.W.name}</b><p>Joins any cluster except clovers, coins, bells and the sack. No cluster win of its own.</p></article>`;
   const feature = (id, title, text) => `<article class="feature-card">${glyph(id)}<div><b>${title}</b><p>${text}</p></div></article>`;
   const heist = (mode, title, text) => {
     const cost = MATH.modes[mode].cost;
@@ -1156,7 +1285,7 @@ function infoHtml() {
       <button type="button" data-tab="rules">${s.tabRules}</button>
     </div>
     <div class="book-body">
-    <section data-page="pay"><h3>${s.tabPay}</h3>${payHead}${pay}${scatter}</section>
+    <section data-page="pay"><h3>${s.tabPay}</h3><div class="pay-grid">${wild}${scatter}${pay}</div></section>
     <section class="hidden" data-page="features"><h3>${s.tabFeatures}</h3>
       ${feature("W", copy.symbols.W.name, "Joins any cluster except clovers, coins, bells and the sack.")}
       ${feature("C3", "Coins", "Bronze, silver and gold show a value.")}
@@ -1172,8 +1301,8 @@ function infoHtml() {
     <section class="hidden" data-page="modes"><h3>${s.tabModes}</h3>${copy.rules.filter((line) => line.includes("RTP") || line.includes("Maximum") || line.startsWith("Base ") || line.startsWith("Ante ") || line.startsWith("Heist ") || line.startsWith("Super") || line.startsWith("Epic")).map((line) => `<p>${line}</p>`).join("")}</section>
     <section class="hidden" data-page="rules">
       <h3>Return</h3>
-      <p><b>Base RTP 96.40%. Ante RTP 96.38%. Heist RTP 96.19%. Super Heist RTP 96.35%. Epic Heist RTP 96.31%.</b></p>
-      <p><b>Maximum win 10,000× in every mode.</b></p>
+      <p><b>${rtpSummary()}</b></p>
+      <p><b>Maximum win ${MATH.maxWinX}× in every mode.</b></p>
       <h3>Engine disclaimer</h3>
       ${disclaimer}
       ${copy.rules.filter((line) => !line.includes("RTP") && !line.startsWith("Maximum win")).map((line) => `<p>${line}</p>`).join("")}
@@ -1210,16 +1339,21 @@ function bind() {
   });
   window.addEventListener("pointerdown", startSound, { once: true });
   ui.spin.addEventListener("click", () => doSpin(anteOn ? "ante" : "base"));
-  ui.dec.addEventListener("click", () => {
-    if (betIndex > 0) betIndex -= 1;
+  const shiftBet = (step) => {
+    const next = betIndex + step;
+    if (next < 0 || next >= (session.betLevels || []).length) return;
+    betIndex = next;
+    betOverride = null;
     bumpBet();
     renderMeters();
-  });
-  ui.inc.addEventListener("click", () => {
-    if (betIndex < (session.betLevels || []).length - 1) betIndex += 1;
-    bumpBet();
-    renderMeters();
-  });
+    if (ui.modal.querySelector("[data-buy-root]")) {
+      openModal(heistHtml());
+      bindBuy();
+    }
+  };
+  ui.dec.addEventListener("click", () => shiftBet(-1));
+  ui.inc.addEventListener("click", () => shiftBet(1));
+  ui.bet?.closest(".meter")?.addEventListener("click", () => openBetSheet());
   ui.turbo.addEventListener("click", () => {
     turbo = !turbo;
     renderMeters();
@@ -1270,14 +1404,7 @@ function bind() {
   });
   ui.heist.addEventListener("click", () => {
     openModal(heistHtml());
-    ui.modal.querySelectorAll("[data-mode]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const next = button.dataset.mode;
-        audio.confirm?.();
-        closeModal();
-        doSpin(next);
-      });
-    });
+    bindBuy();
   });
   ui.history.addEventListener("click", () => {
     const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");

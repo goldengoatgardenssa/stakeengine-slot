@@ -82,7 +82,7 @@ function assertBoard(layout, label) {
   }
   assert.equal(overlaps(layout.preview, layout.reels), false, `${label} preview covers the reels`);
   if (layout.soundStart) {
-    for (const name of ["logo", "sound", "info", "history", "spin", "heist", "auto", "ante", "reels"]) {
+    for (const name of ["logo", "sound", "info", "history", "spin", "heist", "auto", "ante", "reels", "goat", "marquee"]) {
       assert.equal(overlaps(layout.soundStart, layout[name]), false, `${label} Tap for sound covers ${name}`);
     }
   }

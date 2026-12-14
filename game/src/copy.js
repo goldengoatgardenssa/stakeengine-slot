@@ -1,4 +1,5 @@
 import { MATH } from "./math-config.js";
+import { rtpSummary } from "./payouts.js";
 import { SYMBOL_META } from "../shared/engine.js";
 
 const DISCLAIMER =
@@ -114,7 +115,7 @@ export function createCopy(social) {
     "About 8 in 100 three-clover heists open a deeper vault, add 2 tumbles, and keep golden cells from that moment.",
     "Three or more Horseshoe Clovers during a heist add 2 tumbles. A heist stops at 14 tumbles. Every heist waits for Start and ends on Collect.",
     `The maximum win in every mode is ${MATH.maxWinX}× the base play amount. Further wins in that round are not added.`,
-    "Base RTP 96.40%. Ante RTP 96.38%. Heist RTP 96.19%. Super Heist RTP 96.35%. Epic Heist RTP 96.31%.",
+    rtpSummary(),
     `Maximum win ${MATH.maxWinX}× in every mode.`,
     modeLine(social, "base", "Base"),
     modeLine(social, "ante", "Ante"),
