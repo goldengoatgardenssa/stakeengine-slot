@@ -126,6 +126,8 @@ function renderMeters() {
   ui.auto?.setAttribute("aria-pressed", String(autoLeft > 0));
   ui.sound?.setAttribute("aria-pressed", String(soundOn));
   ui.ante?.setAttribute("aria-pressed", String(anteOn));
+  const anteState = document.querySelector("[data-ante-state]");
+  if (anteState) anteState.textContent = anteOn ? "ON" : "OFF";
 }
 
 function wait(ms) {
@@ -1196,8 +1198,14 @@ function applyJurisdiction() {
     showReplayCost();
   }
   const liveHost = /(^|\.)live\.engine\.io$/i.test(location.hostname);
-  if (session.mock && !session.replay && !liveHost) {
-    document.querySelector(".topbar")?.insertAdjacentHTML("afterbegin", `<span class="pill">${copy.strings.preview}</span>`);
+  const demo = params.get("demo") === "true" || params.get("demo") === "1";
+  const showPreview = (session.mock && !session.replay && !liveHost) || demo;
+  if (showPreview && !document.querySelector("#preview-note")) {
+    const note = document.createElement("p");
+    note.id = "preview-note";
+    note.className = "preview-note";
+    note.textContent = demo && !session.mock ? "Demo" : copy.strings.preview;
+    stage.appendChild(note);
   }
 }
 

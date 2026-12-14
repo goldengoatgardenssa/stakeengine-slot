@@ -30,12 +30,19 @@ async function readLayout(page) {
       cells: [...document.querySelectorAll("#reels .cell")].map(box),
       marquee: box(document.querySelector(".marquee")),
       goat: box(document.querySelector("#mascot")),
+      cabinet: box(document.querySelector(".cabinet")),
       reels: box(document.querySelector("#reels")),
       betbar: box(document.querySelector("#betbar")),
       topbar: box(document.querySelector(".topbar")),
+      logo: box(document.querySelector(".logo")),
+      preview: box(document.querySelector("#preview-note")),
       spin: box(document.querySelector("#spin")),
       heist: box(document.querySelector("#heist")),
       auto: box(document.querySelector("#auto")),
+      ante: box(document.querySelector("#ante")),
+      sound: box(document.querySelector("#sound")),
+      info: box(document.querySelector("#info")),
+      history: box(document.querySelector("#history")),
     };
   });
 }
@@ -52,15 +59,27 @@ function assertBoard(layout, label) {
     }
   });
   const goat = layout.goat;
+  const frame = layout.cabinet;
   assert.ok(goat, `${label} goat`);
+  assert.ok(frame, `${label} cabinet`);
   assert.ok(goat.x >= -0.5 && goat.y >= -0.5 && goat.right <= layout.vw + 0.5 && goat.bottom <= layout.vh + 0.5, `${label} goat leaves the viewport`);
   assert.equal(overlaps(goat, layout.reels), false, `${label} goat covers the reels`);
   assert.equal(overlaps(goat, layout.betbar), false, `${label} goat covers the bet bar`);
   if (layout.vh > layout.vw) {
-    assert.ok(goat.x >= 12, `${label} goat needs a left margin`);
-    assert.ok(goat.y >= 8, `${label} goat needs a top margin`);
-    assert.ok(layout.reels.y >= goat.bottom + 8, `${label} goat feet sit on the reels`);
+    assert.ok(goat.x >= frame.x + 6, `${label} goat clips the cabinet's left edge`);
+    assert.ok(goat.y >= frame.y + 6, `${label} goat clips the cabinet's top edge`);
+    assert.ok(goat.right <= frame.right - 4, `${label} goat clips the cabinet's right edge`);
+    assert.ok(layout.reels.y >= goat.bottom - 0.5, `${label} goat covers the cells`);
+    const floor = layout.vw <= 360 ? 40 : 40;
+    layout.cells.forEach((cell, index) => {
+      assert.ok(cell.width >= floor && cell.height >= floor, `${label} cell ${index} is ${cell.width.toFixed(1)}×${cell.height.toFixed(1)}, need ${floor}px`);
+    });
   }
+  assert.ok(layout.preview && layout.preview.width > 8, `${label} preview label`);
+  for (const name of ["logo", "sound", "info", "history", "spin", "heist", "auto", "ante"]) {
+    assert.equal(overlaps(layout.preview, layout[name]), false, `${label} preview covers ${name}`);
+  }
+  assert.equal(overlaps(layout.preview, layout.reels), false, `${label} preview covers the reels`);
 }
 
 const viewports = [
