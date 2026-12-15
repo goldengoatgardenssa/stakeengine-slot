@@ -4,8 +4,8 @@ import { createAudio } from "./audio.js";
 import { connect } from "./rgs.js";
 import { MATH } from "./math-config.js";
 import { MANIFEST, detectArt } from "./manifest.js";
-import { boardWithoutGold, sceneKind, shouldAnticipate, shouldReplaceMarkup, tierForEnd, tierFromX } from "./board-fx.js";
-import { easeOutCubic, titleSvg } from "./titles.js";
+import { boardWithoutGold, createBonusGate, sceneKind, shouldAnticipate, shouldReplaceMarkup, slowReels, tierForEnd, tierFromX } from "./board-fx.js";
+import { easeOutCubic } from "./titles.js";
 import { buyMicros, chipCaption, consumeEvent, modeCost, rtpSummary, stakeMicros } from "./payouts.js";
 import { BOARD_COLS, BOARD_ROWS, decodeBoard, glyphStyle, goldenMarkup, symbolMarkup } from "./symbols.js";
 
@@ -72,7 +72,9 @@ let net = 0;
 let roundStarted = 0;
 let sessionStarted = 0;
 let slam = false;
+const TURBO_KEY = "le-goaty-turbo";
 let turbo = false;
+try { turbo = localStorage.getItem(TURBO_KEY) === "1"; } catch { /* storage can be blocked in an iframe */ }
 let soundOn = true;
 let explicitMute = false;
 let anteOn = false;
@@ -99,24 +101,13 @@ let popupPending = 0;
 
 function floatChip(chip) {
   if (!chip || !(chip.hundredths > 0)) return;
-  const badge = document.createElement("b");
-  badge.className = "payout-pop";
-  badge.textContent = chipCaption(chip, moneyHundredths(chip.hundredths));
-  const stageBox = stage.getBoundingClientRect();
-  let x = stageBox.width / 2;
-  let y = stageBox.height * 0.42;
-  if (chip.anchor) {
-    const node = cellEl(chip.anchor.reel, chip.anchor.row);
-    if (node) {
-      const box = node.getBoundingClientRect();
-      x = box.left - stageBox.left + box.width / 2;
-      y = box.top - stageBox.top;
-    }
-  }
-  badge.style.left = `${x}px`;
-  badge.style.top = `${y}px`;
-  stage.appendChild(badge);
-  window.setTimeout(() => badge.remove(), 900);
+  const line = document.querySelector("#reel-message");
+  if (!line) return;
+  const text = chipCaption(chip, moneyHundredths(chip.hundredths));
+  const prior = line.dataset.chips || "";
+  const next = prior ? `${prior}   ${text}` : text;
+  line.dataset.chips = next;
+  line.textContent = next;
 }
 
 function showEventChips(event) {
@@ -241,7 +232,10 @@ let tipTimer = 0;
 function setReadout(text, fill) {
   const msg = document.querySelector("#reel-message");
   const bar = document.querySelector("#vault-fill");
-  if (msg && text) msg.textContent = text;
+  if (msg && text) {
+    msg.dataset.chips = "";
+    msg.textContent = text;
+  }
   if (bar && fill != null) bar.style.width = `${Math.max(0, Math.min(100, fill))}%`;
 }
 
@@ -266,6 +260,8 @@ function renderMeters() {
   ui.spin.classList.toggle("stopping", spinning);
   ui.turbo.setAttribute("aria-pressed", String(turbo));
   stage.classList.toggle("turbo", turbo);
+  const turboFlag = document.querySelector("[data-turbo-state]");
+  if (turboFlag) turboFlag.textContent = turbo ? "ON" : "OFF";
   ui.auto?.setAttribute("aria-pressed", String(autoLeft > 0));
   ui.sound?.setAttribute("aria-pressed", String(soundOn));
   ui.ante?.setAttribute("aria-pressed", String(anteOn));
@@ -503,7 +499,7 @@ async function countTo(target, level = "nice") {
   audio.countAt?.(baseRate);
   const start = winShown;
   const began = performance.now();
-  const duration = slam || reduce ? 40 : turbo ? 220 : level === "legendary" ? 1400 : level === "epic" ? 1100 : 800;
+  const duration = slam || reduce ? 40 : turbo ? 140 : level === "legendary" ? 720 : level === "epic" ? 560 : 420;
   let ticks = 0;
   await new Promise((resolve) => {
     let settled = false;
@@ -536,21 +532,6 @@ async function countTo(target, level = "nice") {
   });
 }
 
-function waitGate(html) {
-  stage.querySelectorAll(".retrigger-banner").forEach((node) => node.remove());
-  veilEl.classList.remove("hidden");
-  veilEl.innerHTML = html;
-  return new Promise((resolve) => {
-    const go = () => {
-      veilEl.classList.add("hidden");
-      veilEl.innerHTML = "";
-      resolve();
-    };
-    veilEl.querySelector("[data-go]")?.addEventListener("click", go);
-    veilEl.addEventListener("click", go, { once: true });
-  });
-}
-
 const TIER_COPY = {
   nice: () => copy.strings.nice,
   big: () => copy.strings.big,
@@ -559,25 +540,9 @@ const TIER_COPY = {
   legendary: () => copy.strings.legendary,
 };
 
-const TIER_RAIN = { nice: 10, big: 18, mega: 32, epic: 46, legendary: 60, loot: 40 };
-
-function sceneHtml(level, label, pose, sun) {
-  const title = `${titleSvg(label)}<strong class="roll" data-roll>${money(0)}</strong>`;
-  const kind = sceneKind(level);
-  if (kind === "mega") {
-    return `<div class="win-scene scene-mega" data-tier="mega"><img class="vault" alt="" src="assets/art-v5/background/landscape/bg_bonus_vault.webp" /><div class="door"></div><i class="ingot a"></i><i class="ingot b"></i><i class="ingot c"></i><i class="ingot d"></i><i class="ingot e"></i><img class="goat" alt="" src="${MANIFEST.mascot.shock}" />${title}</div>`;
-  }
-  if (kind === "epic") {
-    return `<div class="win-scene scene-epic" data-tier="epic"><div class="night"></div><i class="burst a"></i><i class="burst b"></i><i class="burst c"></i><div class="loot-mountain"></div><img class="goat" alt="" src="${MANIFEST.mascot.hero}" />${title}</div>`;
-  }
-  if (kind === "max") {
-    return `<div class="win-scene scene-max" data-tier="legendary"><img class="medallion" alt="" src="assets/ui-premium/medallion.webp" /><b class="cap-plaque">10,000×</b>${title}</div>`;
-  }
-  return `<div class="win-scene scene-${level} ice-card" data-tier="${level}"><img class="goat" alt="" src="${pose}" />${title}</div>`;
-}
-
 const TIER_RANK = { nice: 1, big: 2, mega: 3, epic: 4, legendary: 5 };
 let celebratedRank = 0;
+let bonusSpinCount = 0;
 
 async function celebrateIfHigher(level, amount, loot = false) {
   const rank = TIER_RANK[level] || 0;
@@ -590,56 +555,58 @@ async function celebrateIfHigher(level, amount, loot = false) {
   });
 }
 
+function skippable(ms, gen) {
+  const limit = slam || reduce ? 40 : turbo ? Math.min(ms, 140) : ms;
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve();
+    };
+    const onTap = () => done();
+    window.addEventListener("pointerdown", onTap);
+    const timer = setTimeout(done, limit);
+    const watch = setInterval(() => {
+      if (gen != null && gen !== veilGen) done();
+    }, 30);
+    function cleanup() {
+      clearTimeout(timer);
+      clearInterval(watch);
+      window.removeEventListener("pointerdown", onTap);
+    }
+  });
+}
+
+function winMeter() {
+  return ui.win?.closest(".meter") || null;
+}
+
 async function ceremony(level, options = {}) {
   const label = options.label || TIER_COPY[level]?.();
   if (!label) return;
   const gen = ++veilGen;
   const kind = sceneKind(level);
-  const heavy = kind === "mega" || kind === "epic" || kind === "max";
-  mood(heavy ? (kind === "max" ? "hero" : "celebrate") : "celebrate");
-  stage.classList.add("big-win");
-  if (kind === "epic" || kind === "max") stage.classList.add("shake");
-  const width = fx.clientWidth || 600;
-  const height = fx.clientHeight || 400;
-  if (!reduce && level !== "nice") {
-    puff("coin", width * 0.5, height * 0.58, heavy ? 16 : 8);
-    puff("spark", width * 0.5, height * 0.36, heavy ? 10 : 6);
-  }
-  audio.win(level);
-  const pose = MANIFEST.mascot.celebrate;
+  mood(kind === "max" ? "hero" : "celebrate");
+  const meter = winMeter();
+  meter?.classList.add("win-call");
+  if (ui.winLabel) ui.winLabel.textContent = label;
   const target = Number.isFinite(options.amount) ? options.amount : winShown;
-  veilEl.classList.remove("hidden");
-  veilEl.innerHTML = sceneHtml(level, label, pose, "");
-  const roll = veilEl.querySelector("[data-roll]");
-  const began = performance.now();
-  const duration = slam || reduce ? 40 : turbo ? 160 : kind === "max" ? 780 : kind === "epic" ? 640 : kind === "mega" ? 520 : 380;
-  await new Promise((resolve) => {
-    let settled = false;
-    const done = () => {
-      if (settled) return;
-      settled = true;
-      if (roll) roll.textContent = money(target);
-      resolve();
-    };
-    veilEl.addEventListener("pointerdown", done);
-    const step = (now) => {
-      if (settled) return;
-      const t = Math.min(1, (now - began) / duration);
-      if (roll) roll.textContent = money(target * easeOutCubic(t));
-      if (t < 1) requestAnimationFrame(step);
-      else done();
-    };
-    requestAnimationFrame(step);
-  });
-  const hold = slam || reduce ? 40 : 160;
-  await new Promise((resolve) => {
-    const done = () => resolve();
-    veilEl.addEventListener("pointerdown", done, { once: true });
-    setTimeout(done, hold);
-  });
+  setReadout(`${label} · ${money(target)}`);
+  audio.win(level);
+  if (!reduce && level !== "nice") {
+    const box = ui.win?.getBoundingClientRect();
+    const stageBox = stage.getBoundingClientRect();
+    if (box) puff("spark", box.left - stageBox.left + box.width / 2, Math.max(8, box.top - stageBox.top), kind === "max" ? 10 : 6);
+  }
+  if (ui.win && Number.isFinite(target)) ui.win.textContent = money(target);
+  await skippable(kind === "max" ? 520 : kind === "epic" ? 420 : 320, gen);
   if (gen !== veilGen) return;
-  veilEl.classList.add("hidden");
-  veilEl.innerHTML = "";
+  meter?.classList.remove("win-call");
+  if (ui.winLabel) ui.winLabel.textContent = copy.strings.win;
+  if (ui.win) ui.win.textContent = money(winShown);
+  setReadout(IDLE_TIPS[tipIndex] || IDLE_TIPS[0]);
   stage.classList.remove("shake", "shake-hard", "big-win");
   mood("idle");
 }
@@ -657,9 +624,23 @@ async function playEvents(events, token = roundToken) {
   let cappedShown = false;
   celebratedRank = 0;
   popupPending = 0;
+  const gate = createBonusGate();
   for (let step = 0; step < events.length; step += 1) {
     if (token !== roundToken) return feature;
     const event = events[step];
+    const decision = gate.see(event);
+    if (decision === "blocked") continue;
+    if (decision === "hold") {
+      feature = true;
+      lastFeature = true;
+      autoLeft = 0;
+      renderMeters();
+      await presentBonusGate(event);
+      if (token !== roundToken) return feature;
+      gate.start();
+      noteEvent(event.index ?? step);
+      continue;
+    }
     switch (event.type) {
       case "reveal":
       case "tumbleBoard": {
@@ -671,13 +652,15 @@ async function playEvents(events, token = roundToken) {
           await wait(turbo ? 70 : 180);
         }
         clearWins();
+        const slowed = slowReels(columns);
         if (hold && !slam && !reduce) {
           stage.classList.add("anticipate");
           mood("anticipate");
           audio.riser?.();
-          await wait(turbo ? 140 : 680);
+          await wait(turbo ? 160 : 720);
         }
-        paintGrid(event.board, event.type === "tumbleBoard");
+        paintGrid(event.board, event.type === "tumbleBoard" || slowed.length > 0);
+        slowed.forEach((reel) => columns[reel].forEach((_, row) => cellEl(reel, row)?.classList.add("reel-slow")));
         const scatters = [];
         columns.forEach((column, reel) => column.forEach((cell, row) => {
           if (cell.name === "S") scatters.push(cellEl(reel, row));
@@ -710,16 +693,14 @@ async function playEvents(events, token = roundToken) {
           audio.wild();
         } else mood("celebrate");
         audio.coin();
-        (event.wins || []).forEach((win) => {
-          (win.positions || []).forEach((pos) => {
-            const node = cellEl(pos.reel, pos.row);
-            if (!node) return;
-            const box = node.getBoundingClientRect();
-            const stageBox = stage.getBoundingClientRect();
-            puff("spark", box.left - stageBox.left + box.width / 2, box.top - stageBox.top + box.height / 2, 4);
-          });
-        });
-        await wait(360);
+        const first = event.wins?.[0]?.positions?.[0];
+        if (first) {
+          const node = cellEl(first.reel, first.row);
+          const box = node?.getBoundingClientRect();
+          const stageBox = stage.getBoundingClientRect();
+          if (box) puff("spark", box.left - stageBox.left + box.width / 2, box.top - stageBox.top + box.height / 2, 8);
+        }
+        await wait(240);
         break;
       }
       case "collector": {
@@ -791,24 +772,13 @@ async function playEvents(events, token = roundToken) {
         break;
       }
       case "freeSpinTrigger":
-        feature = true;
-        lastFeature = true;
-        stage.classList.add("feature");
-        setScene(event.bonusTier === "normal" || event.bonusTier === "hidden" ? "vault" : "super");
-        audio.setTheme("bonus");
-        audio.feature();
-        mood("hero");
-        const scatters = reelsEl.querySelectorAll(".sym-S");
-        scatters.forEach((node) => node.classList.add("go"));
-        if (scatters.length >= 3) await wait(turbo ? 80 : 420);
-        setReadout(`Heist · ${event.totalFs} tumbles`, 100);
-        await waitGate(heistSheet("intro", event.totalFs, copy.strings.startHeist));
         break;
       case "freeSpinRetrigger":
         showAddedTumbles(event.added, event.totalFs);
         await wait(1200);
         break;
       case "updateFreeSpin":
+        bonusSpinCount += 1;
         hudEl.innerHTML = `<span class="fs-line">Tumble ${event.amount} of <b data-fs-total>${event.total}</b></span><span>${copy.strings.meter} ${event.meter}×</span>`;
         setReadout(`Tumble ${event.amount} of ${event.total} · ${event.meter}×`, Math.min(100, (Number(event.meter) || 1) * 20));
         break;
@@ -819,7 +789,7 @@ async function playEvents(events, token = roundToken) {
         if (!cappedShown) await celebrateIfHigher(level, amount, true);
         mood("toss");
         audio.collect?.();
-        await waitGate(heistSheet("collect", money(amount), copy.strings.collect));
+        await waitCollect(amount);
         stage.classList.remove("feature");
         setScene("base");
         audio.setTheme("base");
@@ -854,15 +824,67 @@ let roundOpen = false;
 const closedRounds = new Set();
 
 function showRetriggerBanner(text, ms = 1800) {
-  stage.querySelectorAll(".retrigger-banner").forEach((node) => node.remove());
+  const host = document.querySelector("#readout") || stage;
+  host.querySelectorAll(".retrigger-banner").forEach((node) => node.remove());
   const badge = document.createElement("div");
   badge.className = "retrigger-banner";
   badge.textContent = text;
-  stage.appendChild(badge);
+  host.appendChild(badge);
   audio.bell?.();
   window.setTimeout(() => {
     if (badge.isConnected) badge.remove();
   }, ms);
+}
+
+function bonusModeName(tier) {
+  if (tier === "super") return "Super Heist";
+  if (tier === "epic") return "Epic Heist";
+  return "Heist";
+}
+
+function bonusIntroHtml(event) {
+  const mode = bonusModeName(event?.bonusTier);
+  const tumbles = Number(event?.totalFs) || 0;
+  return `<div class="bonus-gate" data-bonus-gate>
+    <p class="kicker">Bonus triggered</p>
+    <h2>${mode}</h2>
+    <p class="fs">${tumbles} free tumbles</p>
+    <button class="text-btn" type="button" data-start-bonus>Start bonus</button>
+  </div>`;
+}
+
+async function presentBonusGate(event) {
+  stage.classList.add("feature");
+  setScene(event.bonusTier === "normal" || event.bonusTier === "hidden" ? "vault" : "super");
+  audio.setTheme("bonus");
+  audio.feature();
+  mood("hero");
+  const scatters = reelsEl.querySelectorAll(".sym-S");
+  scatters.forEach((node) => node.classList.add("go"));
+  if (scatters.length >= 3) await wait(turbo ? 80 : 280);
+  setReadout(`Bonus triggered · ${bonusModeName(event.bonusTier)} · ${event.totalFs} tumbles`, 100);
+  veilEl.classList.remove("hidden");
+  veilEl.innerHTML = bonusIntroHtml(event);
+  await new Promise((resolve) => {
+    veilEl.querySelector("[data-start-bonus]")?.addEventListener("click", () => {
+      veilEl.classList.add("hidden");
+      veilEl.innerHTML = "";
+      resolve();
+    });
+  });
+}
+
+async function waitCollect(amount) {
+  setReadout(`Collect ${money(amount)}`);
+  const btn = document.createElement("button");
+  btn.className = "text-btn collect-go";
+  btn.type = "button";
+  btn.textContent = copy.strings.collect;
+  document.querySelector("#betbar")?.appendChild(btn);
+  await new Promise((resolve) => btn.addEventListener("click", () => {
+    btn.remove();
+    resolve();
+  }, { once: true }));
 }
 
 function showAddedTumbles(added, total) {
@@ -870,14 +892,6 @@ function showAddedTumbles(added, total) {
   const node = hudEl.querySelector("[data-fs-total]");
   if (node && total) node.textContent = String(total);
   showRetriggerBanner(`+${added} tumbles`, 1400);
-}
-
-function heistSheet(kind, value, cta) {
-  const img = kind === "collect" ? MANIFEST.ui.panels.collect : MANIFEST.ui.panels.intro;
-  const title = kind === "collect" ? copy.strings.vaultLoot : copy.strings.freespins;
-  const figure = kind === "collect" ? `<b class="panel-amount">${value}</b>` : `<b class="fs-count">${value}</b>`;
-  const klass = kind === "collect" ? "collect" : "intro";
-  return `<button class="panel ${klass} feature-sheet" type="button" data-go aria-label="${cta}"><img alt="" src="${img}" />${titleSvg(title)}${figure}<span class="panel-cta">${cta}</span></button>`;
 }
 
 window.__leGoatyTest = {
@@ -917,13 +931,26 @@ window.__leGoatyTest = {
       cell.style.animationDelay = `${(index % 6) * 28}ms`;
     });
   },
+  bonusSpins() { return bonusSpinCount; },
+  runGateSample() {
+    bonusSpinCount = 0;
+    return playEvents([
+      { type: "freeSpinTrigger", totalFs: 8, bonusTier: "super", index: 0 },
+      { type: "updateFreeSpin", amount: 1, total: 8, meter: 1, index: 1 },
+    ]);
+  },
   showIntro() {
     veilEl.classList.remove("hidden");
-    veilEl.innerHTML = heistSheet("intro", 8, copy.strings.startHeist);
+    veilEl.innerHTML = bonusIntroHtml({ totalFs: 8, bonusTier: "super" });
   },
   clearFx() {
     veilGen += 1;
-    stage.classList.remove("anticipate", "shake", "shake-hard", "big-win");
+    stage.classList.remove("anticipate", "shake", "shake-hard", "big-win", "feature");
+    setScene("base");
+    winMeter()?.classList.remove("win-call");
+    if (ui.winLabel) ui.winLabel.textContent = copy?.strings?.win || "Win";
+    if (ui.win) ui.win.textContent = money(winShown || 0);
+    setReadout(IDLE_TIPS[tipIndex] || IDLE_TIPS[0]);
     veilEl.classList.add("hidden");
     veilEl.innerHTML = "";
     document.querySelectorAll(".cell").forEach((cell) => cell.classList.remove("scatter", "hot", "drop", "land", "win", "vanish"));
@@ -1340,6 +1367,11 @@ function bind() {
   });
   window.addEventListener("pointerdown", startSound, { once: true });
   ui.spin.addEventListener("click", () => doSpin(anteOn ? "ante" : "base"));
+  stage.addEventListener("pointerdown", (event) => {
+    if (!spinning || session?.jurisdiction?.disabledSlamstop) return;
+    if (event.target.closest("button, a, input, .veil")) return;
+    slam = true;
+  });
   const shiftBet = (step) => {
     const next = betIndex + step;
     if (next < 0 || next >= (session.betLevels || []).length) return;
@@ -1357,6 +1389,7 @@ function bind() {
   ui.bet?.closest(".meter")?.addEventListener("click", () => openBetSheet());
   ui.turbo.addEventListener("click", () => {
     turbo = !turbo;
+    try { localStorage.setItem(TURBO_KEY, turbo ? "1" : "0"); } catch { /* storage can be blocked */ }
     renderMeters();
   });
   ui.info.addEventListener("click", () => {

@@ -59,6 +59,37 @@ export function shouldAnticipate(columns, flags) {
   return scatterCount(columns) >= 2;
 }
 
+/** Reels 4 and 5 (indexes 3 and 4) slow down once two clovers are already on reels 1–3. */
+export function slowReels(columns) {
+  if (!Array.isArray(columns)) return [];
+  const early = columns.slice(0, 3).flat().filter((cell) => cell && (cell.name === "S" || cell.id === "S")).length;
+  if (early < 2) return [];
+  return [3, 4].filter((reel) => columns[reel]);
+}
+
+const BONUS_SPIN = new Set([
+  "reveal", "tumbleBoard", "updateFreeSpin", "winInfo", "setWin", "setTotalWin",
+  "collector", "multiplierApply", "multiplierLand", "goldenSet",
+  "freeSpinRetrigger", "bonusReveal", "freeSpinEnd", "finalWin", "wincap",
+]);
+
+/** Free-spin events stay blocked until Start bonus is pressed. */
+export function createBonusGate() {
+  let holding = false;
+  return {
+    get holding() { return holding; },
+    see(event) {
+      if (event?.type === "freeSpinTrigger") {
+        holding = true;
+        return "hold";
+      }
+      if (holding && BONUS_SPIN.has(event?.type)) return "blocked";
+      return "play";
+    },
+    start() { holding = false; },
+  };
+}
+
 export function sceneKind(level) {
   if (level === "mega") return "mega";
   if (level === "epic") return "epic";

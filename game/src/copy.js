@@ -100,7 +100,7 @@ export function createCopy(social) {
       "Fast play shortens the tumbles.",
       "Sound opens music and effects. Turning sound off silences both, including a heist and a win banner.",
       "Info opens these rules. History shows recent rounds on this device.",
-      "The space bar starts a round when no panel is open.",
+      "The space bar starts a round, or stops the current round, when no panel is open. Turbo shortens the motion and is remembered on this device.",
     ],
   };
 

@@ -92,7 +92,8 @@ export function createAudio() {
     active.set(name, count + 1);
     const voice = node.cloneNode();
     voice.playbackRate = Math.max(0.5, Math.min(2, rate));
-    voice.volume = clampVol(sfxVol);
+    const gain = { spin: 0.62, land: 0.7, tumble: 0.66, click: 0.4, count: 0.38, coin: 0.72, win: 0.8, winBig: 0.85, big: 0.9, mega: 0.92, epic: 0.94, max: 0.96, riser: 0.55 }[name] ?? 0.75;
+    voice.volume = clampVol(sfxVol * gain);
     const release = () => active.set(name, Math.max(0, (active.get(name) || 1) - 1));
     voice.addEventListener("ended", release, { once: true });
     voice.play().catch(release);

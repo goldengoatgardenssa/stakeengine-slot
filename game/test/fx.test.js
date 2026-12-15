@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { boardWithoutGold, goldLevel, sceneKind, scatterCount, shouldAnticipate, shouldReplaceMarkup, tierForEnd, tierFromHundredths } from "../src/board-fx.js";
+import { boardWithoutGold, createBonusGate, goldLevel, sceneKind, scatterCount, shouldAnticipate, shouldReplaceMarkup, slowReels, tierForEnd, tierFromHundredths } from "../src/board-fx.js";
 import { easeOutCubic, titleSvg } from "../src/titles.js";
 import { decodeBoard } from "../src/symbols.js";
 import { mulberry32, playMode } from "../shared/engine.js";
@@ -85,4 +85,50 @@ test("bonus rounds play through to the book total", () => {
       assert.ok(types.indexOf("freeSpinEnd") < types.length - 1);
     }
   }
+});
+
+test("reels 4 and 5 slow only after two early clovers", () => {
+  const quiet = [[{ name: "L1" }], [{ name: "L1" }], [{ name: "L1" }], [{ name: "S" }], [{ name: "S" }]];
+  assert.deepEqual(slowReels(quiet), []);
+  const hot = [[{ name: "S" }], [{ name: "L1" }], [{ name: "S" }], [{ name: "L1" }], [{ name: "L1" }], [{ name: "L1" }]];
+  assert.deepEqual(slowReels(hot), [3, 4]);
+});
+
+test("no bonus spin begins before Start bonus", () => {
+  let book = null;
+  for (let i = 0; i < 800 && !book; i += 1) {
+    const played = playMode("base", mulberry32(4000 + i));
+    if (played.events.some((event) => event.type === "freeSpinTrigger")) book = played;
+  }
+  assert.ok(book, "expected a base book that opens a heist");
+  const held = createBonusGate();
+  let spins = 0;
+  for (const event of book.events) {
+    const decision = held.see(event);
+    if (decision === "hold") {
+      assert.equal(held.holding, true);
+      assert.equal(held.see({ type: "updateFreeSpin" }), "blocked");
+      assert.equal(held.see({ type: "reveal" }), "blocked");
+      assert.equal(held.see({ type: "tumbleBoard" }), "blocked");
+      continue;
+    }
+    if (decision === "blocked") continue;
+    if (event.type === "updateFreeSpin") spins += 1;
+  }
+  assert.equal(spins, 0);
+
+  const released = createBonusGate();
+  let after = 0;
+  for (const event of book.events) {
+    const decision = released.see(event);
+    if (decision === "hold") {
+      released.start();
+      assert.equal(released.holding, false);
+      assert.equal(released.see({ type: "updateFreeSpin" }), "play");
+      continue;
+    }
+    assert.notEqual(decision, "blocked");
+    if (event.type === "updateFreeSpin") after += 1;
+  }
+  assert.ok(after > 0);
 });

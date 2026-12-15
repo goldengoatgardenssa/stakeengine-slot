@@ -12,6 +12,26 @@ const { chromium } = playwright;
 const GAME = process.env.GAME_URL || "http://127.0.0.1:8106/?mock=1";
 const CHROME = process.env.CHROME || "/usr/local/bin/google-chrome";
 
+async function reelHits(page) {
+  return page.evaluate(() => {
+    const reels = document.querySelector("#reels").getBoundingClientRect();
+    const bad = [];
+    const nodes = document.querySelectorAll(".payout-pop, .retrigger-banner, .win-call, .win-scene, .banner, .panel, .veil:not(.hidden), .collect-go");
+    for (const el of nodes) {
+      if (el.classList.contains("veil") && el.querySelector("[data-start-bonus]")) continue;
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      const text = (el.textContent || "").trim();
+      if (!text && el.childElementCount === 0) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      const clear = r.right <= reels.x + 0.5 || r.x >= reels.right - 0.5 || r.bottom <= reels.y + 0.5 || r.y >= reels.bottom - 0.5;
+      if (!clear) bad.push(String(el.className || el.id || el.tagName).slice(0, 80));
+    }
+    return bad;
+  });
+}
+
 function overlaps(a, b) {
   if (!a || !b || b.width < 1 || b.height < 1) return false;
   return !(a.right <= b.x + 0.5 || a.x >= b.right - 0.5 || a.bottom <= b.y + 0.5 || a.y >= b.bottom - 0.5);
@@ -137,6 +157,7 @@ try {
     const layout = await readLayout(page);
     try {
       assertBoard(layout, label);
+      assert.deepEqual(await reelHits(page), [], `${label} overlay covers the reels`);
       assert.deepEqual(missing, [], `${label} 404s: ${missing.join(", ")}`);
       assert.deepEqual(consoleErrors, [], `${label} console: ${consoleErrors.join(" | ")}`);
       const fonts = await page.evaluate(() => [...document.fonts].filter((face) => face.status === "error").map((face) => face.family));
@@ -230,7 +251,7 @@ try {
     await shot.setViewportSize({ width: 1280, height: 720 });
     for (const level of ["big", "mega", "epic", "legendary"]) {
       await shot.evaluate((name) => window.__leGoatyTest.showWin(name), level);
-      await shot.locator(".win-scene").waitFor({ state: "visible" });
+      await shot.locator(".win-call").waitFor({ state: "visible" });
       await shot.screenshot({ path: `${art}/le-goaty-win-${level}.png` });
       await shot.evaluate(() => window.__leGoatyTest.clearFx());
     }
@@ -239,14 +260,59 @@ try {
     await shot.evaluate(() => window.__leGoatyTest.armTumble());
     await shot.screenshot({ path: `${art}/le-goaty-tumble.png` });
     await shot.evaluate(() => window.__leGoatyTest.showHeistBig());
-    await shot.locator(".scene-big").waitFor({ state: "visible" });
+    await shot.locator(".win-call").waitFor({ state: "visible" });
     await shot.waitForTimeout(250);
     await shot.screenshot({ path: `${art}/le-goaty-heist-big.png` });
     await shot.evaluate(() => window.__leGoatyTest.clearFx());
     await shot.evaluate(() => window.__leGoatyTest.showIntro());
-    await shot.locator(".feature-sheet").waitFor({ state: "visible" });
+    await shot.locator("[data-start-bonus]").waitFor({ state: "visible" });
     await shot.screenshot({ path: `${art}/le-goaty-heist-intro.png` });
+    await shot.evaluate(() => window.__leGoatyTest.clearFx());
+    for (const viewport of [
+      { width: 320, height: 568, name: "320" },
+      { width: 390, height: 844, name: "390" },
+      { width: 1280, height: 720, name: "desktop" },
+    ]) {
+      await shot.setViewportSize({ width: viewport.width, height: viewport.height });
+      await shot.waitForTimeout(180);
+      assert.deepEqual(await reelHits(shot), [], `${viewport.name} idle overlay`);
+      await shot.screenshot({ path: `${art}/polish-base-${viewport.name}.png` });
+      await shot.evaluate(() => window.__leGoatyTest.showWin("big"));
+      await shot.locator(".win-call").waitFor({ state: "visible" });
+      assert.deepEqual(await reelHits(shot), [], `${viewport.name} big win covers the reels`);
+      await shot.screenshot({ path: `${art}/polish-bigwin-${viewport.name}.png` });
+      await shot.evaluate(() => window.__leGoatyTest.clearFx());
+      await shot.click("#heist");
+      await shot.locator(".buy-card").first().waitFor();
+      assert.deepEqual(await reelHits(shot), [], `${viewport.name} buy panel covers the reels`);
+      await shot.screenshot({ path: `${art}/polish-buy-${viewport.name}.png` });
+      await shot.locator("[data-cancel]").click();
+    }
+    await shot.click("#spin");
+    await shot.waitForTimeout(160);
+    assert.deepEqual(await reelHits(shot), [], "spin overlay covers the reels");
+    await shot.evaluate(() => window.__leGoatyTest.showRetrigger("The vault goes deeper +2"));
+    assert.deepEqual(await reelHits(shot), [], "retrigger covers the reels");
+    await shot.evaluate(() => window.__leGoatyTest.showChip());
+    assert.deepEqual(await reelHits(shot), [], "cluster line covers the reels");
   }
+  const gate = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await gate.goto(GAME, { waitUntil: "networkidle" });
+  await gate.locator("#loading").waitFor({ state: "detached" });
+  await gate.evaluate(() => { void window.__leGoatyTest.runGateSample(); });
+  await gate.locator("[data-start-bonus]").waitFor();
+  assert.equal((await gate.locator("[data-start-bonus]").textContent()).trim(), "Start bonus");
+  assert.equal(await gate.evaluate(() => window.__leGoatyTest.bonusSpins()), 0);
+  await gate.locator("[data-start-bonus]").click();
+  await gate.locator("[data-start-bonus]").waitFor({ state: "detached" });
+  assert.equal(await gate.evaluate(() => window.__leGoatyTest.bonusSpins()), 1);
+  await gate.evaluate(() => localStorage.setItem("le-goaty-turbo", "1"));
+  await gate.reload({ waitUntil: "networkidle" });
+  await gate.locator("#loading").waitFor({ state: "detached" });
+  await gate.locator("#turbo[aria-pressed='true']").waitFor();
+  assert.equal((await gate.locator("[data-turbo-state]").textContent()).trim(), "ON");
+  await gate.evaluate(() => localStorage.setItem("le-goaty-turbo", "0"));
+  await gate.close();
   await shot.close();
 } finally {
   await browser.close();
